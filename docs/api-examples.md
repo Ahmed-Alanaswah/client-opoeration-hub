@@ -59,6 +59,7 @@ Invoke-RestMethod "$api/integrations"
 
 ```bash
 # Dashboard, overdue requests and unassigned open requests
+api="${HUB_API_URL:-http://127.0.0.1:4000/api}"
 curl "$api/dashboard"
 curl "$api/requests?sla=breached"
 curl "$api/requests?status=open&assignee=unassigned"
@@ -66,8 +67,9 @@ curl "$api/requests?status=open&assignee=unassigned"
 # SLA policies in minutes
 curl -X PUT "$api/sla/policies" -H "Content-Type: application/json" -d '{"high":240,"medium":1440,"low":4320}'
 
-# Assign to the lightest workload
-curl -X POST "$api/requests/$request_id/smart-assign"
+# Assign an open request with no assignee to the lightest workload
+read -r -p "Unassigned request ID: " unassigned_request_id
+curl -X POST "$api/requests/$unassigned_request_id/smart-assign"
 
 # When a high-priority request is created unassigned, assign it automatically
 curl -X POST "$api/automations/rules" -H "Content-Type: application/json" \
