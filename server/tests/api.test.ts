@@ -184,13 +184,17 @@ describe('external notification', () => {
   });
 
   it('keeps the status change when the endpoint is unreachable', async () => {
+    // Reserve a port and release it, so nothing is listening there.
+    const unused = createServer().listen(0, '127.0.0.1');
+    await once(unused, 'listening');
+    const { port } = unused.address() as AddressInfo;
+    await new Promise((done) => unused.close(done));
     await stop();
-    // Port 9 (discard) is reserved and has no listener.
-    await start(':memory:', 'http://127.0.0.1:9/');
+    await start(':memory:', `http://127.0.0.1:${port}/`);
     const { id } = await create();
     const res = await patch(id, { status: 'completed' }).expect(200);
     expect(res.body.integration.status).toBe('failed');
-    expect(res.body.integration.error).toContain('Could not reach endpoint');
+    expect(res.body.integration.error).toContain('ECONNREFUSED');
     expect(res.body.data.status).toBe('completed');
   });
 
