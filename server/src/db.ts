@@ -83,7 +83,14 @@ export function transaction<T>(db: Db, work: () => T): T {
     db.exec('COMMIT');
     return result;
   } catch (err) {
-    if (db.isTransaction) db.exec('ROLLBACK');
+    // Node 22.13–22.15 do not expose isTransaction. Attempt rollback on those versions.
+    if (db.isTransaction !== false) {
+      try {
+        db.exec('ROLLBACK');
+      } catch (rollbackError) {
+        console.error('[database] rollback failed', rollbackError);
+      }
+    }
     throw err;
   }
 }

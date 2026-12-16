@@ -9,8 +9,8 @@ webhook notifications whose failures are visible but never cost the team a saved
 
 ## Run it
 
-Requires **Node.js 22.13 or later** and npm. Nothing else: SQLite is built into Node, and the database,
-schema, team members and sample requests are created on first start.
+Requires npm and **Node.js 22.13+ within Node 22, Node 24, or Node 26 and later**. SQLite is built into
+Node. The database, schema, team members and sample requests are created on first start.
 
 ```
 npm install

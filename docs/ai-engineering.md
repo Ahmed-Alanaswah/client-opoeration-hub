@@ -6,9 +6,8 @@ Claude Code wrote the code, tests and documentation from a brief that fixed the 
 reliability design and scope. The human owner set those constraints and priorities and is accountable for
 the result.
 
-**One agent worked sequentially; no work was delegated to sub-agents.** The application is small and its
-parts share one API contract, so splitting it would have cost more in coordination than it saved. There
-was also no independent review agent: the review below is the author checking its own work.
+Claude Code reported working sequentially without delegation during implementation. The commit history
+shows the progression from discovery to delivery. Codex independently reviewed the implementation afterward.
 
 Order of work: discovery and architecture, workspace, API and database, tests, UI, browser verification,
 clean-clone verification.
@@ -31,7 +30,7 @@ clean-clone verification.
   that call. Outcome messages are therefore handled in the shared update hook.
 - The edit form sends only changed fields, so it does not overwrite a colleague's edit to another field.
 
-## Verified outcomes
+## Implementation verification reported by Claude Code
 
 **Automated** (`npm test`, 22 passing): creation, validation, assignment, filtering, persistence across a
 reopen, delivery success, HTTP failure, timeout, unreachable endpoint, no event for an unchanged status,
@@ -44,3 +43,30 @@ successful and failed notification messages, Integrations and Activity views, an
 
 **Not verified:** screen readers, browsers other than the built-in Chromium one, operating systems other
 than Windows, Node versions other than 26, and behaviour under load.
+
+## Independent engineering review — 2026-12-16
+
+- **Scope.** Reviewed commit `d8b6b12` against the requirements recorded in [Discovery](discovery.md#confirmed-requirements).
+  The original assessment text was unavailable, so formal assessment sign-off remains pending.
+- **P1 fixed.** `DatabaseSync.isTransaction` is absent on Node 22.13–22.15. On Node 22.13.0, a forced
+  failure in the original transaction helper left its inserted row visible on the connection and made the
+  next write transaction fail. The helper now attempts rollback when the getter is unavailable. The runtime
+  range in the manifest, lockfile and setup documentation reflects the supported test toolchain versions.
+  [Node.js SQLite API](https://nodejs.org/api/sqlite.html#databaseistransaction)
+- **Automated checks.** All 22 existing tests passed after the fix on Node 22.13.0 and 26.13.1. The production
+  build and both workspace type checks passed on Node 26.13.1. Assertions cover persisted state,
+  validation details, audit entries, delivery outcomes, rollback on failed event insertion, and SQL audit
+  immutability. The browser checks used a separate local test database.
+- **Clean clone and REST.** A fresh local clone of `d8b6b12` matched GitHub `main`. Offline `npm ci` from the
+  lockfile, the production build, and `npm start` succeeded. REST checks covered validation, intake,
+  editing, reassignment, four statuses, both filters, timestamps, HTTP 503 and its audit entry, and
+  persistence across a server restart. An HTTP 503 came after the request transaction had committed and
+  the updated status remained readable after restart.
+- **Browser.** Exercised form validation, intake, editing, assignment, the four board states, both filters,
+  success and failure messages, Activity Log, and Integrations in the in-app browser against that build.
+- **P2 observations.** The README PATCH example targets request `1`, which may be seeded data. The UI
+  reports an unrecorded delivery outcome as a notification failure even when the receiver may have accepted it.
+  Same-field concurrent edits remain last-write-wins and outbound delivery order can differ from update order.
+  Load, screen readers, and additional browser and operating-system combinations remain unverified.
+- **GitHub.** Verified the remote default branch was `main` at `d8b6b12`, with seven commits in the reviewed
+  history. The independent review changes were committed locally.

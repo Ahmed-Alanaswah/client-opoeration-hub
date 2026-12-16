@@ -57,8 +57,8 @@ together with the change. It deliberately has **no relay worker**.
 
 - **Synchronous delivery.** The caller waits up to the timeout, in exchange for an immediate, accurate
   outcome and no background worker. A relay worker is the first thing to add for production.
-- **`node:sqlite` instead of a native package.** No compiler or prebuilt binary is needed on a clean
-  clone; the cost is requiring Node 22.13 or later.
+- **`node:sqlite` instead of a native package.** No SQLite compiler or separate binary is needed on a
+  clean clone. The toolchain supports the Node versions listed in the [README](../README.md#run-it).
 - **Last write wins.** The UI sends only the fields that changed, which limits but does not remove
   overwrites between concurrent editors.
 - **Validation is written twice,** in the client for fast feedback and in the server as the authority.
