@@ -1,7 +1,15 @@
-export type Status = 'new' | 'in_progress' | 'waiting_for_customer' | 'completed';
-export type Priority = 'low' | 'medium' | 'high';
-export type IntegrationStatus = 'pending' | 'delivered' | 'failed';
-export type SimulationMode = 'success' | 'failure' | 'timeout';
+import type { en } from './i18n/en';
+
+// Canonical API values, in display order. Labels come from the translation resources.
+export const STATUSES = ['new', 'in_progress', 'waiting_for_customer', 'completed'] as const;
+export const PRIORITIES = ['high', 'medium', 'low'] as const;
+export const INTEGRATION_STATUSES = ['pending', 'delivered', 'failed'] as const;
+export const SIMULATION_MODES = ['success', 'failure', 'timeout'] as const;
+
+export type Status = (typeof STATUSES)[number];
+export type Priority = (typeof PRIORITIES)[number];
+export type IntegrationStatus = (typeof INTEGRATION_STATUSES)[number];
+export type SimulationMode = (typeof SIMULATION_MODES)[number];
 
 export interface TeamMember {
   id: number;
@@ -38,7 +46,7 @@ export interface ActivityEntry {
   id: number;
   requestId: number;
   requestTitle: string;
-  action: string;
+  action: keyof typeof en.activity.actions;
   details: Record<string, unknown>;
   createdAt: string;
 }
@@ -63,14 +71,31 @@ export interface UpdateResult {
   integration: { status: IntegrationStatus; error: string | null } | null;
 }
 
+export type ErrorCode = keyof typeof en.errors;
+
+/** `message` is English text for developers; the interface translates `code` instead. */
 export class ApiError extends Error {
   constructor(
+    readonly code: string,
     message: string,
-    readonly details: { field: string; message: string }[] = [],
+    readonly details: { field: string }[] = [],
   ) {
     super(message);
   }
 }
+
+const ERROR_CODES: readonly string[] = [
+  'NETWORK',
+  'VALIDATION_ERROR',
+  'BAD_REQUEST',
+  'NOT_FOUND',
+  'INTERNAL_ERROR',
+] satisfies ErrorCode[];
+
+export const errorCode = (error: Error): ErrorCode =>
+  error instanceof ApiError && ERROR_CODES.includes(error.code)
+    ? (error.code as ErrorCode)
+    : 'INTERNAL_ERROR';
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -83,12 +108,13 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
       }),
     });
   } catch {
-    throw new ApiError('The server could not be reached. Check that it is running, then try again.');
+    throw new ApiError('NETWORK', 'The server could not be reached');
   }
   const json = await response.json().catch(() => null);
   if (!response.ok || json === null) {
     throw new ApiError(
-      json?.error?.message ?? `The server did not respond as expected (HTTP ${response.status}).`,
+      json?.error?.code ?? 'INTERNAL_ERROR',
+      json?.error?.message ?? `Unexpected response (HTTP ${response.status})`,
       json?.error?.details,
     );
   }

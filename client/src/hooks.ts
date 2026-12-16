@@ -1,11 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
-import { api, type RequestInput } from './api';
+import { api, errorCode, type ErrorCode, type RequestInput } from './api';
 import { requestRef } from './format';
+import type { en } from './i18n/en';
 
+/** Holds keys rather than text, so a visible notice follows a language change. */
 export interface Notice {
   tone: 'success' | 'warning' | 'error';
-  text: string;
+  message: keyof typeof en.notice;
+  ref?: string;
+  error?: ErrorCode;
+  /** Raw technical reason, shown untranslated. */
+  detail?: string | null;
 }
 
 export const NoticeContext = createContext<(notice: Notice) => void>(() => {});
@@ -19,20 +25,16 @@ export const useNotify = () => useContext(NoticeContext);
 export function useUpdateRequest(id: number) {
   const queryClient = useQueryClient();
   const notify = useNotify();
+  const ref = requestRef(id);
   return useMutation({
     mutationFn: (patch: Partial<RequestInput>) => api.updateRequest(id, patch),
     onSuccess: ({ integration }) => {
-      const ref = requestRef(id);
-      if (!integration) notify({ tone: 'success', text: `${ref} saved.` });
+      if (!integration) notify({ tone: 'success', message: 'saved', ref });
       else if (integration.status === 'delivered')
-        notify({ tone: 'success', text: `${ref} saved. External system notified.` });
-      else
-        notify({
-          tone: 'warning',
-          text: `${ref} saved, but the external system was not notified: ${integration.error}.`,
-        });
+        notify({ tone: 'success', message: 'savedDelivered', ref });
+      else notify({ tone: 'warning', message: 'savedFailed', ref, detail: integration.error });
     },
-    onError: (error) => notify({ tone: 'error', text: `${requestRef(id)} not saved. ${error.message}` }),
+    onError: (error) => notify({ tone: 'error', message: 'notSaved', ref, error: errorCode(error) }),
     onSettled: () => queryClient.invalidateQueries(),
   });
 }

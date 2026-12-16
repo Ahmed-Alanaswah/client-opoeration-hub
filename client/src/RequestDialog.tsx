@@ -2,34 +2,53 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { ActivityList } from './ActivityView';
-import { api, ApiError, type ClientRequest, type RequestInput, type TeamMember } from './api';
-import { PRIORITIES, PRIORITY_LABELS, requestRef, STATUS_LABELS, STATUSES } from './format';
+import {
+  api,
+  ApiError,
+  errorCode,
+  PRIORITIES,
+  STATUSES,
+  type ClientRequest,
+  type RequestInput,
+  type TeamMember,
+} from './api';
+import { requestRef } from './format';
 import { useNotify, useUpdateRequest } from './hooks';
+import type { en } from './i18n/en';
 import { QueryState } from './ui';
 
-const required = (label: string, max: number) =>
-  z.string().trim().min(1, `${label} is required`).max(max, `${label} must be at most ${max} characters`);
+type MessageKey = keyof typeof en.validation;
+const message = (key: MessageKey) => key;
 
-/** Immediate feedback only; server/src/validation.ts is the authority. */
+const MAX_LENGTH = { customerName: 120, title: 160, description: 5000 };
+
+const required = (field: keyof typeof MAX_LENGTH) =>
+  z.string().trim().min(1, message('required')).max(MAX_LENGTH[field], message('tooLong'));
+
+/**
+ * Immediate feedback only; server/src/validation.ts is the authority. Messages are translation
+ * keys, resolved on render so that visible errors follow a language change.
+ */
 const formSchema = z
   .object({
-    customerName: required('Customer name', 120),
-    title: required('Title', 160),
-    description: required('Description', 5000),
-    contactEmail: z.string().trim().pipe(z.union([z.literal(''), z.email()], 'Enter a valid email address')),
+    customerName: required('customerName'),
+    title: required('title'),
+    description: required('description'),
+    contactEmail: z.string().trim().pipe(z.union([z.literal(''), z.email()], message('email'))),
     contactPhone: z
       .string()
       .trim()
-      .regex(/^$|^(?=(?:\D*\d){7})\+?[\d\s().-]{7,25}$/, 'Enter a valid phone number'),
-    priority: z.enum(['low', 'medium', 'high']),
-    status: z.enum(['new', 'in_progress', 'waiting_for_customer', 'completed']),
+      .regex(/^$|^(?=(?:\D*\d){7})\+?[\d\s().-]{7,25}$/, message('phone')),
+    priority: z.enum(PRIORITIES),
+    status: z.enum(STATUSES),
     assigneeId: z.string(),
   })
   .refine((v) => v.contactEmail || v.contactPhone, {
     path: ['contactEmail'],
-    message: 'Provide an email address or a phone number',
+    message: message('contactRequired'),
     when: () => true,
   });
 
@@ -49,6 +68,7 @@ export function RequestDialog({
   team: TeamMember[];
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const queryClient = useQueryClient();
   const notify = useNotify();
@@ -77,7 +97,7 @@ export function RequestDialog({
   const create = useMutation({
     mutationFn: api.createRequest,
     onSuccess: ({ data }) => {
-      notify({ tone: 'success', text: `${requestRef(data.id)} created.` });
+      notify({ tone: 'success', message: 'created', ref: requestRef(data.id) });
       return queryClient.invalidateQueries();
     },
   });
@@ -98,8 +118,8 @@ export function RequestDialog({
       onClose();
     } catch (err) {
       if (!(err instanceof ApiError)) throw err;
-      for (const { field, message } of err.details) {
-        if (field in values) form.setError(field as keyof FormValues, { message });
+      for (const { field } of err.details) {
+        if (field in values) form.setError(field as keyof FormValues, { message: message('rejected') });
       }
     }
   });
@@ -111,15 +131,18 @@ export function RequestDialog({
     'aria-invalid': Boolean(errors[name]),
     'aria-describedby': errors[name] ? `${name}-error` : undefined,
   });
-  const label = (name: keyof FormValues, text: string, control: ReactNode, wide = false) => (
+  const label = (name: keyof FormValues, control: ReactNode, wide = false) => (
     <div className={wide ? 'sm:col-span-2' : ''}>
       <label htmlFor={name} className="mb-1 block text-sm font-medium">
-        {text}
+        {t(`fields.${name}`)}
       </label>
       {control}
       {errors[name] && (
         <p id={`${name}-error`} className="mt-1 text-sm text-red-700">
-          {errors[name].message}
+          {t(`validation.${errors[name].message as MessageKey}`, {
+            field: t(`fields.${name}`),
+            max: MAX_LENGTH[name as keyof typeof MAX_LENGTH],
+          })}
         </p>
       )}
     </div>
@@ -133,36 +156,34 @@ export function RequestDialog({
       className={`m-auto w-full rounded-lg p-6 shadow-xl backdrop:bg-slate-900/40 ${request ? 'max-w-5xl' : 'max-w-2xl'}`}
     >
       <h2 id="dialog-title" className="mb-5 text-lg font-semibold">
-        {request ? `Edit ${requestRef(request.id)}` : 'New request'}
+        {request ? t('form.editTitle', { ref: requestRef(request.id) }) : t('form.createTitle')}
       </h2>
       <div className={request ? 'grid gap-8 lg:grid-cols-[3fr_2fr]' : ''}>
         <form onSubmit={submit} noValidate>
           <div className="grid gap-4 sm:grid-cols-2">
-            {label('customerName', 'Customer name', <input {...field('customerName')} autoFocus />, true)}
-            {label('title', 'Title', <input {...field('title')} />, true)}
-            {label('description', 'Description', <textarea rows={4} {...field('description')} />, true)}
-            {label('contactEmail', 'Contact email', <input type="email" {...field('contactEmail')} />)}
-            {label('contactPhone', 'Contact phone', <input type="tel" {...field('contactPhone')} />)}
-            <p className="-mt-2 text-sm text-slate-600 sm:col-span-2">Provide at least one contact method.</p>
+            {label('customerName', <input dir="auto" {...field('customerName')} autoFocus />, true)}
+            {label('title', <input dir="auto" {...field('title')} />, true)}
+            {label('description', <textarea dir="auto" rows={4} {...field('description')} />, true)}
+            {label('contactEmail', <input dir="ltr" type="email" {...field('contactEmail')} />)}
+            {label('contactPhone', <input dir="ltr" type="tel" {...field('contactPhone')} />)}
+            <p className="-mt-2 text-sm text-slate-600 sm:col-span-2">{t('form.contactHint')}</p>
             {label(
               'priority',
-              'Priority',
               <select {...field('priority')}>
                 {PRIORITIES.map((priority) => (
                   <option key={priority} value={priority}>
-                    {PRIORITY_LABELS[priority]}
+                    {t(`priority.${priority}`)}
                   </option>
                 ))}
               </select>,
             )}
             {label(
               'assigneeId',
-              'Assignee',
               <select {...field('assigneeId')}>
-                <option value="">Unassigned</option>
+                <option value="">{t('common.unassigned')}</option>
                 {team.map((member) => (
                   <option key={member.id} value={member.id}>
-                    {member.name} ({member.role})
+                    {member.name}, {member.role}
                   </option>
                 ))}
               </select>,
@@ -170,11 +191,10 @@ export function RequestDialog({
             {request &&
               label(
                 'status',
-                'Status',
                 <select {...field('status')}>
                   {STATUSES.map((status) => (
                     <option key={status} value={status}>
-                      {STATUS_LABELS[status]}
+                      {t(`status.${status}`)}
                     </option>
                   ))}
                 </select>,
@@ -182,15 +202,15 @@ export function RequestDialog({
           </div>
           {error && (
             <p role="alert" className="mt-4 text-sm text-red-700">
-              {error.message}
+              {t(`errors.${errorCode(error)}`)}
             </p>
           )}
           <div className="mt-6 flex justify-end gap-3">
             <button type="button" className="btn" onClick={() => dialog.current?.close()}>
-              Cancel
+              {t('common.cancel')}
             </button>
             <button type="submit" className="btn-primary" disabled={saving || (request !== null && !isDirty)}>
-              {saving ? 'Saving…' : request ? 'Save changes' : 'Create request'}
+              {t(saving ? 'common.saving' : request ? 'form.save' : 'form.create')}
             </button>
           </div>
         </form>
@@ -201,6 +221,7 @@ export function RequestDialog({
 }
 
 function RequestHistory({ requestId }: { requestId: number }) {
+  const { t } = useTranslation();
   const history = useQuery({
     queryKey: ['activity', requestId],
     queryFn: () => api.activity(requestId),
@@ -208,7 +229,7 @@ function RequestHistory({ requestId }: { requestId: number }) {
   return (
     <section aria-labelledby="history-title">
       <h3 id="history-title" className="mb-2 text-sm font-semibold">
-        History
+        {t('form.history')}
       </h3>
       <div className="max-h-112 overflow-y-auto">
         <QueryState query={history}>{(entries) => <ActivityList entries={entries} />}</QueryState>

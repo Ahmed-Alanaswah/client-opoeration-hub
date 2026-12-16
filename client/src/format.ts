@@ -1,22 +1,18 @@
-import type { ClientRequest, Priority, Status } from './api';
-
-export const STATUS_LABELS: Record<Status, string> = {
-  new: 'New',
-  in_progress: 'In Progress',
-  waiting_for_customer: 'Waiting for Customer',
-  completed: 'Completed',
-};
-export const STATUSES = Object.keys(STATUS_LABELS) as Status[];
-
-export const PRIORITY_LABELS: Record<Priority, string> = { high: 'High', medium: 'Medium', low: 'Low' };
-export const PRIORITIES = Object.keys(PRIORITY_LABELS) as Priority[];
+import { useTranslation } from 'react-i18next';
+import type { ClientRequest } from './api';
+import { LANGUAGES, type Language } from './i18n';
 
 /** Assumption A8 in docs/discovery.md: open requests older than this are flagged. */
 const ATTENTION_AFTER_HOURS = 48;
 
-const dateTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-
-export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
+export function useFormatDateTime() {
+  const { i18n } = useTranslation();
+  const format = new Intl.DateTimeFormat(LANGUAGES[i18n.language as Language].dateLocale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  return (iso: string) => format.format(new Date(iso));
+}
 
 export const requestRef = (id: number) => `REQ-${String(id).padStart(4, '0')}`;
 

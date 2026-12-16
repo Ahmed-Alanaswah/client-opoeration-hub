@@ -1,12 +1,14 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { api, type ClientRequest, type Status, type TeamMember } from './api';
-import { formatDateTime, overdueDays, PRIORITY_LABELS, requestRef, STATUS_LABELS, STATUSES } from './format';
+import { useTranslation } from 'react-i18next';
+import { api, PRIORITIES, STATUSES, type ClientRequest, type Status, type TeamMember } from './api';
+import { overdueDays, requestRef, useFormatDateTime } from './format';
 import { useUpdateRequest } from './hooks';
 import { RequestDialog } from './RequestDialog';
 import { FilterSelect, PriorityBadge, QueryState } from './ui';
 
 export function Board() {
+  const { t } = useTranslation();
   const [filters, setFilters] = useState({ status: '', priority: '' });
   const [editing, setEditing] = useState<ClientRequest | 'new' | null>(null);
   const filtered = Boolean(filters.status || filters.priority);
@@ -22,16 +24,16 @@ export function Board() {
     <>
       <div className="mb-4 flex flex-wrap items-center gap-4">
         <FilterSelect
-          label="Status"
+          label={t('fields.status')}
           value={filters.status}
           onChange={(status) => setFilters((f) => ({ ...f, status }))}
-          options={STATUS_LABELS}
+          options={STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))}
         />
         <FilterSelect
-          label="Priority"
+          label={t('fields.priority')}
           value={filters.priority}
           onChange={(priority) => setFilters((f) => ({ ...f, priority }))}
-          options={PRIORITY_LABELS}
+          options={PRIORITIES.map((value) => ({ value, label: t(`priority.${value}`) }))}
         />
         {filtered && (
           <button
@@ -39,11 +41,11 @@ export function Board() {
             className="text-sm font-medium text-teal-800 underline"
             onClick={() => setFilters({ status: '', priority: '' })}
           >
-            Clear filters
+            {t('board.clearFilters')}
           </button>
         )}
-        <button type="button" className="btn-primary ml-auto" onClick={() => setEditing('new')}>
-          New request
+        <button type="button" className="btn-primary ms-auto" onClick={() => setEditing('new')}>
+          {t('board.newRequest')}
         </button>
       </div>
 
@@ -55,7 +57,7 @@ export function Board() {
               return (
                 <section key={status} aria-labelledby={`column-${status}`} className="rounded-lg bg-slate-200/70 p-3">
                   <h2 id={`column-${status}`} className="mb-3 flex justify-between text-sm font-semibold">
-                    {STATUS_LABELS[status]}
+                    {t(`status.${status}`)}
                     <span className="font-normal text-slate-600 tabular-nums">{items.length}</span>
                   </h2>
                   {items.length ? (
@@ -71,7 +73,7 @@ export function Board() {
                     </ul>
                   ) : (
                     <p className="py-6 text-center text-sm text-slate-600">
-                      {filtered ? 'No requests match the filters' : 'No requests'}
+                      {t(filtered ? 'board.emptyFiltered' : 'board.empty')}
                     </p>
                   )}
                 </section>
@@ -101,6 +103,8 @@ function RequestCard({
   team: TeamMember[];
   onOpen: () => void;
 }) {
+  const { t } = useTranslation();
+  const formatDateTime = useFormatDateTime();
   const update = useUpdateRequest(request.id);
   const pending = update.isPending ? update.variables : undefined;
   const overdue = overdueDays(request);
@@ -115,23 +119,25 @@ function RequestCard({
         <PriorityBadge priority={request.priority} />
         {overdue !== null && (
           <span className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-900">
-            Open {overdue} days
+            {t('overdue.days', { count: overdue })}
           </span>
         )}
-        {update.isPending && <span className="ml-auto">Saving…</span>}
+        {update.isPending && <span className="ms-auto">{t('common.saving')}</span>}
       </div>
       <button
         type="button"
         onClick={onOpen}
-        className="block w-full text-left text-sm font-medium wrap-anywhere hover:underline"
+        className="block w-full text-start text-sm font-medium wrap-anywhere hover:underline"
       >
-        {request.title}
+        <bdi>{request.title}</bdi>
       </button>
-      <p className="text-sm wrap-anywhere text-slate-600">{request.customerName}</p>
+      <p className="text-sm wrap-anywhere text-slate-600">
+        <bdi>{request.customerName}</bdi>
+      </p>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <label className="text-xs text-slate-600">
-          Status
+          {t('fields.status')}
           <select
             className="control mt-0.5 text-slate-900"
             value={pending?.status ?? request.status}
@@ -140,20 +146,20 @@ function RequestCard({
           >
             {STATUSES.map((status) => (
               <option key={status} value={status}>
-                {STATUS_LABELS[status]}
+                {t(`status.${status}`)}
               </option>
             ))}
           </select>
         </label>
         <label className="text-xs text-slate-600">
-          Assignee
+          {t('fields.assigneeId')}
           <select
             className="control mt-0.5 text-slate-900"
             value={assigneeId ?? ''}
             disabled={update.isPending}
             onChange={(e) => update.mutate({ assigneeId: e.target.value ? Number(e.target.value) : null })}
           >
-            <option value="">Unassigned</option>
+            <option value="">{t('common.unassigned')}</option>
             {members.map((member) => (
               <option key={member.id} value={member.id}>
                 {member.name}
@@ -164,9 +170,9 @@ function RequestCard({
       </div>
 
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-2 text-xs text-slate-600">
-        <dt>Created</dt>
+        <dt>{t('board.created')}</dt>
         <dd>{formatDateTime(request.createdAt)}</dd>
-        <dt>Updated</dt>
+        <dt>{t('board.updated')}</dt>
         <dd>{formatDateTime(request.updatedAt)}</dd>
       </dl>
     </li>
