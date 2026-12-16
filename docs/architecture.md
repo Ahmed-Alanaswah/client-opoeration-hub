@@ -53,6 +53,27 @@ A failed notification is not an API error, because the requested operation succe
 This borrows the durable half of the transactional outbox pattern: the intent to notify is committed
 together with the change. It deliberately has **no relay worker**.
 
+## Localization
+
+The interface is available in English (default, left to right) and Arabic (right to left), using `i18next`
+and `react-i18next`. Everything is in `client/src/i18n/`:
+
+- `en.ts` is the reference resource, grouped by feature. `ar.ts` is typed against it, so a missing or
+  misspelled key fails the type check. Plural forms are the one exception, because languages differ.
+- `index.ts` lists the languages, restores the choice from `localStorage`, and keeps the document's
+  language, direction and title in step.
+
+**Business values stay language-independent.** The database, API and webhook payloads only ever contain
+canonical values such as `waiting_for_customer`. Labels are looked up when a value is displayed. Two users
+can therefore work in different languages on the same data, filters and integrations do not depend on a
+translation, and switching language makes no API write.
+
+API errors follow the same rule: the interface translates the stable `error.code` and ignores the English
+`message`, which remains for API consumers. Customer text, team members' names and roles, and raw technical
+errors are never translated; they are isolated (`<bdi>`) so that mixed scripts keep their order.
+
+To add a language, add a resource file and one entry in `LANGUAGES`.
+
 ## Trade-offs
 
 - **Synchronous delivery.** The caller waits up to the timeout, in exchange for an immediate, accurate
@@ -61,6 +82,8 @@ together with the change. It deliberately has **no relay worker**.
   clean clone. The toolchain supports the Node versions listed in the [README](../README.md#run-it).
 - **Last write wins.** The UI sends only the fields that changed, which limits but does not remove
   overwrites between concurrent editors.
+- **API types and allowed values exist in both workspaces.** They are short and stable; a shared package
+  would add a build step before either side could start.
 - **Validation is written twice,** in the client for fast feedback and in the server as the authority.
 
 ## Limitations

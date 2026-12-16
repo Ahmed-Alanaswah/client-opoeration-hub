@@ -29,6 +29,9 @@ Open http://localhost:5173. The API listens on http://127.0.0.1:4000.
 
 To start again with fresh sample data, stop the app and delete `server/data`.
 
+The interface is in English or Arabic; switch at the top of any page. The choice is remembered in the
+browser and never affects stored data.
+
 ## Configuration
 
 All optional. Copy `.env.example` to `.env` to override.
@@ -51,7 +54,7 @@ These use bash quoting. In PowerShell, use the `Invoke-RestMethod` form in the d
 curl -X POST http://127.0.0.1:4000/api/requests -H "Content-Type: application/json" \
   -d '{"customerName":"Acme Ltd","title":"Cannot log in","description":"Reset email never arrives.","priority":"high","contactEmail":"it@acme.example"}'
 
-# Assign and change status in one call
+# Assign and change status in one call (use the id returned above in place of 1)
 curl -X PATCH http://127.0.0.1:4000/api/requests/1 -H "Content-Type: application/json" \
   -d '{"assigneeId":1,"status":"in_progress"}'
 
@@ -91,7 +94,8 @@ The full endpoint list is in [docs/architecture.md](docs/architecture.md#api).
    Reload to show that the status persisted.
 6. **History** (30 s). *Integrations* shows the failure and its reason; *Activity Log* shows every step.
 7. **Tests** (30 s). Run `npm test`. The key case is "keeps the status change when the webhook fails".
-8. **Close** (45 s). Show the commit history, then the trade-offs in
+8. **Language** (15 s). Switch to العربية: the layout mirrors, and the data is untouched.
+9. **Close** (30 s). Show the commit history, then the trade-offs in
    [docs/architecture.md](docs/architecture.md#trade-offs).
 
 ## Known limitations
@@ -99,6 +103,7 @@ The full endpoint list is in [docs/architecture.md](docs/architecture.md#api).
 - Each notification is attempted once. Failed and pending ones are visible but are not re-sent.
 - No authentication, so history records what changed but not who changed it.
 - Concurrent edits to the same field: the last save wins.
+- Raw delivery errors and team roles appear in English in both languages.
 - Activity and Integrations show the latest 200 entries, without paging.
 - The automated tests cover the API and delivery logic; the UI was verified by hand in a browser.
 

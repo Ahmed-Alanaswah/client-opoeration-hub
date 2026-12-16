@@ -70,3 +70,32 @@ than Windows, Node versions other than 26, and behaviour under load.
   Load, screen readers, and additional browser and operating-system combinations remain unverified.
 - **GitHub.** Verified the remote default branch was `main` at `d8b6b12`, with seven commits in the reviewed
   history. The independent review changes were committed locally.
+
+## Localization and focused improvements — 2026-12-16
+
+Implemented by Claude Code, working alone, on top of the reviewed baseline including the P1 rollback fix.
+
+**Architecture review.** The server was left unchanged: routes only parse, call a service and respond;
+webhooks are sent after commit; and the layers are already simple. The problems below were in the client.
+
+| Problem found | Change |
+|---|---|
+| An unrecorded delivery outcome was reported as a failure (P2 in the independent review) | It now has its own message saying the result is unknown |
+| A failure to load the team list or simulation mode was silent | Both show the standard error with a retry |
+| Without the team list, the edit form showed an owned request as Unassigned | The board and form share one assignee list that always includes the current owner |
+| Status and priority values were repeated in types, labels and form validation | One list in `client/src/api.ts` is the source for all three |
+
+**Found during browser verification and fixed:** the malformed-email message appeared as a raw translation
+key, and Integrations table headings were centred rather than aligned with their columns.
+
+**Verified.** The 22 tests (unchanged), type checks and production build pass. In the browser, against the
+production build and a separate database: creation, validation, editing, status changes, the priority filter
+and the activity log in both languages; assignment, the status filter, the failed webhook and the phone-width
+layout in Arabic; the successful webhook in English. The language survived a reload, and switching it made
+no write request and left all API data identical. Unknown-outcome, network and team-list errors were
+checked by simulating those responses in the browser.
+
+**Not done.** The Arabic text has not been reviewed by a second person, and there are no automated UI tests.
+
+**Possible later improvement:** every change refreshes all visible queries. That is simple and correct at
+this size; target the refresh if the data grows.
