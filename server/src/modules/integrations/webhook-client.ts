@@ -15,6 +15,7 @@ export async function sendWebhook(
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload),
+      redirect: 'manual',
       signal: AbortSignal.timeout(timeoutMs),
     });
     void response.body?.cancel().catch(() => {});

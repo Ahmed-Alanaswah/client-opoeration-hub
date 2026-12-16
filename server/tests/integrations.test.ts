@@ -1,3 +1,6 @@
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MINUTE, startHub, temporaryDatabase, type Hub } from './helpers.js';
 
@@ -36,6 +39,29 @@ function interrupt(attemptsMade: number) {
 }
 
 describe('automatic retries', () => {
+  it('clears a scheduled retry if a restart lowers the attempt limit', async () => {
+    const file = temporaryDatabase();
+    await hub.stop();
+    hub = await startHub({ path: file.path });
+    const clock = hub.clock;
+    const event = await failedEvent();
+    await hub.stop();
+    hub = await startHub({ path: file.path, clock, retry: { maxAttempts: 1, baseDelayMs: MINUTE } });
+    try {
+      await hub.worker.runOnce();
+      expect((await hub.events())[0]).toMatchObject({
+        eventId: event.eventId, attempts: 1, nextAttemptAt: null, finalFailure: true, responseStatus: 503,
+      });
+      expect(await attempts(event.id)).toHaveLength(1);
+      await hub.api().post(`/api/integrations/${event.id}/retry`).expect(200);
+      expect((await hub.events())[0]).toMatchObject({ status: 'delivered', attempts: 2 });
+    } finally {
+      await hub.stop();
+      file.remove();
+      hub = await startHub();
+    }
+  });
+
   it('waits twice as long each time and stops at the attempt limit', async () => {
     const event = await failedEvent();
     expect(event).toMatchObject({ attempts: 1, maxAttempts: 3, nextAttemptAt: hub.clock.iso(MINUTE), finalFailure: false });
@@ -83,6 +109,30 @@ describe('automatic retries', () => {
     hub = await startHub({ retry: { maxAttempts: 1, baseDelayMs: MINUTE } });
     expect(await failedEvent()).toMatchObject({ nextAttemptAt: null, finalFailure: true });
   });
+});
+
+it('records a redirect response without sending the payload to its target', async () => {
+  let targetCalls = 0;
+  const receiver = createServer((req, res) => {
+    if (req.url === '/notify') res.writeHead(307, { location: '/other' }).end();
+    else {
+      targetCalls++;
+      res.writeHead(200).end();
+    }
+  }).listen(0, '127.0.0.1');
+  await once(receiver, 'listening');
+  hub.webhook.url = `http://127.0.0.1:${(receiver.address() as AddressInfo).port}/notify`;
+  try {
+    const { id } = hub.create();
+    const { request, integration } = await hub.requests.update(id, { status: 'in_progress' });
+    expect(request.status).toBe('in_progress');
+    expect(integration?.status).toBe('failed');
+    expect((await hub.events())[0]).toMatchObject({ responseStatus: 307 });
+    expect(targetCalls).toBe(0);
+  } finally {
+    receiver.closeAllConnections();
+    await new Promise<void>((resolve) => receiver.close(() => resolve()));
+  }
 });
 
 describe('manual retry', () => {

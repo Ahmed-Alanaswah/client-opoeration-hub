@@ -80,6 +80,20 @@ describe('deadline calculation', () => {
 });
 
 describe('breach detection', () => {
+  it('leaves breach automation for the worker when an edit is rejected', async () => {
+    hub.addRule({ trigger: 'sla_breached', action: { type: 'smart_assign' } });
+    const { id } = hub.create({ priority: 'high' });
+    hub.clock.advance(5 * HOUR);
+
+    await hub.api().patch(`/api/requests/${id}`).send({ assigneeId: 999 }).expect(400);
+    expect(hub.requests.get(id).assignee).toBeNull();
+    expect(await breaches(id)).toBe(0);
+
+    await hub.worker.runOnce();
+    expect(hub.requests.get(id).assignee?.id).toBe(1);
+    expect(await breaches(id)).toBe(1);
+  });
+
   it('records a missed deadline once, however often the worker runs', async () => {
     const { id } = hub.create({ priority: 'high' });
     hub.clock.advance(4 * HOUR);

@@ -92,6 +92,7 @@ export function claimEvent(
   source: AttemptSource,
   startedAt: string,
   claimExpiresAt: string,
+  maxAttempts: number,
 ): number | null {
   const row = db
     .prepare(
@@ -100,9 +101,12 @@ export function claimEvent(
               next_attempt_at = NULL, claim_expires_at = :claimExpiresAt
         WHERE id = :id AND status <> 'delivered'
           AND (claim_expires_at IS NULL OR claim_expires_at <= :startedAt)
+          AND (:source = 'manual' OR attempts < :maxAttempts)
+          AND (:source <> 'initial' OR (status = 'pending' AND attempts = 0))
+          AND (:source <> 'automatic' OR status = 'pending' OR next_attempt_at <= :startedAt)
         RETURNING attempts`,
     )
-    .get({ id, startedAt, claimExpiresAt });
+    .get({ id, startedAt, claimExpiresAt, source, maxAttempts });
   if (!row) return null;
   abandonOpenAttempts(db, id, startedAt);
   db.prepare(
@@ -110,6 +114,14 @@ export function claimEvent(
      VALUES (?, ?, ?, 'in_progress', ?)`,
   ).run(id, row.attempts!, source, startedAt);
   return Number(row.attempts);
+}
+
+/** A lowered attempt limit can invalidate retries that were already scheduled. */
+export function clearExhaustedRetries(db: Db, maxAttempts: number): void {
+  db.prepare(
+    `UPDATE integration_events SET next_attempt_at = NULL
+      WHERE status = 'failed' AND next_attempt_at IS NOT NULL AND attempts >= ?`,
+  ).run(maxAttempts);
 }
 
 /** An attempt still open when its claim has expired belongs to a process that stopped. */

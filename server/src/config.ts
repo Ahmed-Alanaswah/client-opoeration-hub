@@ -19,12 +19,14 @@ export interface Config {
   seedDemoData: boolean;
 }
 
-function positiveInt(name: string, fallback: number): number {
+const MAX_TIMER_MS = 2_147_483_647;
+
+function positiveInt(name: string, fallback: number, max = Number.MAX_SAFE_INTEGER): number {
   const raw = process.env[name];
   if (!raw) return fallback;
   const value = Number(raw);
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`${name} must be a positive integer, received "${raw}"`);
+  if (!Number.isSafeInteger(value) || value <= 0 || value > max) {
+    throw new Error(`${name} must be an integer between 1 and ${max}`);
   }
   return value;
 }
@@ -33,19 +35,22 @@ export function loadConfig(): Config {
   const envFile = resolve(SERVER_ROOT, '../.env');
   if (existsSync(envFile)) process.loadEnvFile(envFile);
 
-  const port = positiveInt('PORT', 4000);
+  const port = positiveInt('PORT', 4000, 65_535);
   const webhookUrl = process.env.WEBHOOK_URL || `http://127.0.0.1:${port}/mock/webhook`;
-  if (!URL.canParse(webhookUrl)) throw new Error(`WEBHOOK_URL is not a valid URL: "${webhookUrl}"`);
+  const endpoint = URL.parse(webhookUrl);
+  if (!endpoint || !['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password) {
+    throw new Error('WEBHOOK_URL must be an HTTP(S) endpoint without credentials in the URL');
+  }
 
   return {
     port,
     host: process.env.HOST || '127.0.0.1',
     databasePath: resolve(SERVER_ROOT, process.env.DATABASE_PATH || 'data/hub.db'),
     webhookUrl,
-    webhookTimeoutMs: positiveInt('WEBHOOK_TIMEOUT_MS', 3000),
+    webhookTimeoutMs: positiveInt('WEBHOOK_TIMEOUT_MS', 3000, MAX_TIMER_MS),
     webhookMaxAttempts: positiveInt('WEBHOOK_MAX_ATTEMPTS', DEFAULT_RETRY_POLICY.maxAttempts),
     webhookRetryBaseMs: positiveInt('WEBHOOK_RETRY_BASE_MS', DEFAULT_RETRY_POLICY.baseDelayMs),
-    workerIntervalMs: positiveInt('WORKER_INTERVAL_MS', 5000),
+    workerIntervalMs: positiveInt('WORKER_INTERVAL_MS', 5000, MAX_TIMER_MS),
     seedDemoData: process.env.SEED_DEMO_DATA !== 'false',
   };
 }

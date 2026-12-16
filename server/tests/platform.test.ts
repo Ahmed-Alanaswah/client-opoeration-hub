@@ -6,6 +6,19 @@ import { createBackgroundWorker } from '../src/workers/background-worker.js';
 import { startHub, temporaryDatabase } from './helpers.js';
 import { DatabaseSync } from 'node:sqlite';
 
+it('rejects cross-site browser writes while accepting same-origin writes', async () => {
+  const hub = await startHub();
+  try {
+    const { id } = hub.create();
+    await hub.api().post(`/api/requests/${id}/smart-assign`).set('Sec-Fetch-Site', 'cross-site').expect(403);
+    expect(hub.requests.get(id).assignee).toBeNull();
+    await hub.api().post(`/api/requests/${id}/smart-assign`).set('Sec-Fetch-Site', 'same-origin').expect(200);
+    expect(hub.requests.get(id).assignee?.id).toBe(1);
+  } finally {
+    await hub.stop();
+  }
+});
+
 describe('database upgrade', () => {
   /** A file exactly as version 1 left it: original tables and no recorded schema version. */
   function versionOneDatabase(path: string): Db {

@@ -192,11 +192,12 @@ export function createRequestService({
       id: number,
       patch: UpdateRequestInput,
     ): Promise<{ request: ClientRequest; integration: DeliveryResult | null }> {
-      // A deadline missed since the last worker cycle must be recorded before this change replaces
-      // it, for example by reopening the request.
-      if (sla.recordBreaches(id) > 0) events.dispatchPending();
-
-      const notificationId = applyChanges(id, patch, { source: 'manual' });
+      const notificationId = transaction(db, () => {
+        // Capture the old deadline and run its synchronous rules before editing. If the edit is
+        // rejected, the worker can still record the breach in its own cycle.
+        if (sla.recordBreaches(id) > 0) events.dispatchPending();
+        return applyChanges(id, patch, { source: 'manual' });
+      });
       events.dispatchPending();
       const request = get(id);
       const integration = notificationId === null ? null : await integrations.deliver(notificationId, 'initial');

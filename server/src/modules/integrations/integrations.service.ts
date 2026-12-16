@@ -6,6 +6,7 @@ import { conflict, notFound } from '../../shared/errors.js';
 import { recordActivity } from '../activity/activity.repository.js';
 import {
   claimEvent,
+  clearExhaustedRetries,
   failInterrupted,
   findDueEvents,
   findIntegrationEvent,
@@ -98,7 +99,9 @@ export function createIntegrationService({
       eventId = event.eventId;
       const startedAt = now();
       const claimExpiresAt = toIso(startedAt.getTime() + webhook.timeoutMs + CLAIM_MARGIN_MS);
-      const attempt = transaction(db, () => claimEvent(db, id, source, toIso(startedAt), claimExpiresAt));
+      const attempt = transaction(db, () =>
+        claimEvent(db, id, source, toIso(startedAt), claimExpiresAt, policy.maxAttempts),
+      );
       if (attempt === null) return { eventId, status: get(id).status, error: null };
 
       const outcome = await sendWebhook(event.payload, webhook);
@@ -175,6 +178,7 @@ export function createIntegrationService({
 
     /** One worker cycle: sends due retries and recovers work interrupted by a crash. */
     async processDue(): Promise<void> {
+      clearExhaustedRetries(db, policy.maxAttempts);
       const at = toIso(now());
       await Promise.all(
         findDueEvents(db, at, DELIVERIES_PER_CYCLE).map(async (event) => {

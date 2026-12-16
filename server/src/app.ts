@@ -14,6 +14,7 @@ import { requestsRoutes } from './modules/requests/requests.routes.js';
 import { slaRoutes } from './modules/sla/sla.routes.js';
 import { teamMembersRoutes } from './modules/team-members/team-members.routes.js';
 import { createServices, type Services } from './services.js';
+import { AppError } from './shared/errors.js';
 
 /** Background jobs are not started here, so tests decide when time-driven work happens. */
 export function createApp(
@@ -24,6 +25,12 @@ export function createApp(
   const app = express();
   const simulator = createWebhookSimulator();
   app.disable('x-powered-by');
+  app.use('/api', (req, _res, next) => {
+    if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method) && req.get('Sec-Fetch-Site') === 'cross-site') {
+      throw new AppError(403, 'CROSS_SITE_REQUEST', 'Cross-site browser writes are forbidden');
+    }
+    next();
+  });
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api/requests', requestsRoutes(services.requests, services.now));
