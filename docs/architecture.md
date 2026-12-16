@@ -1,98 +1,118 @@
-# Architecture
+<div dir="rtl" align="right">
 
+# بنية النظام
+
+<div dir="ltr" align="left">
+
+```text
+React SPA (client/) --/api--> Express API (server/) --> SQLite file
+                                    |
+                                    +-- HTTP POST --> webhook endpoint
+                                                      (default: /mock/webhook)
 ```
-React SPA (client/)  --/api-->  Express API (server/)  -->  SQLite file
-                                      |
-                                      +--HTTP POST-->  webhook endpoint (default: /mock/webhook)
+
+</div>
+
+يضم المستودع مساحتَي عمل في npm. يقدّم Vite الواجهة في التطوير ويمرّر `/api` إلى الخادم. في الإنتاج يقدّم Express ملفات الواجهة المبنية وواجهة API من العملية نفسها. يقلل هذا التقسيم متطلبات التشغيل ويضع قواعد العمل والتخزين على الخادم. يعمل المحاكي داخل عملية Express، ويصل إليه الخادم باتصال HTTP حقيقي من خلال `WEBHOOK_URL`، فيمكن تجربة حالات تعطل الشبكة واستبدال الوجهة بالإعداد.
+
+## نموذج البيانات
+
+| الجدول | الدور | الحقول الأساسية |
+| ---: | ---: | ---: |
+| `team_members` | الأعضاء المحددون مسبقًا للإسناد | `id`، `name`، `role` |
+| `requests` | المرجع المعتمد لحالة الطلب | اسم العميل والعنوان والوصف و`priority` و`status` وبيانات التواصل و`assignee_id`، وهو مفتاح أجنبي يقبل `NULL`، وتوقيتَا الإنشاء والتحديث |
+| `activity_log` | سجل نشاط يقبل الإضافة فقط | `request_id`، `action`، `details` بصيغة JSON، `created_at` |
+| `integration_events` | سجل دائم يبيّن نية الإرسال ونتيجته | `event_id` من نوع UUID، `request_id`، `event_type`، `payload`، `status`، `attempts`، `created_at`، `last_attempt_at`، `response_status`، `last_error` |
+
+تدعم قيود `CHECK` تحقق واجهة API. تمنع مشغلات SQL عمليتَي `UPDATE` و`DELETE` على `activity_log` لحماية تاريخ التغييرات على مستوى قاعدة البيانات.
+
+<a name="api"></a>
+
+## واجهة REST API
+
+| الأسلوب والمسار | السلوك |
+| ---: | ---: |
+| `POST /api/requests` | ينشئ الطلب ويعيد `201`. يبدأ الطلب بالحالة `new`. |
+| `GET /api/requests?status=&priority=` | يتيح الفلترين، ويرتب الطلبات بالأولوية الأعلى أولًا ثم بالأقدم. |
+| `GET /api/requests/:id` | يعرض طلبًا واحدًا بحسب المعرّف. |
+| `PATCH /api/requests/:id` | يحدّث الحقول المرسلة ويعيد `{ data, integration }`. |
+| `GET /api/team-members` | يعرض أعضاء الفريق المتاحين للإسناد. |
+| `GET /api/activity?requestId=&limit=` | يعرض سجل النشاط، الأحدث أولًا. |
+| `GET /api/integrations?status=&limit=` | يعرض سجل التكامل، الأحدث أولًا. |
+| `GET /api/simulation` و`PUT /api/simulation` | يقرآن أو يضبطان وضع المحاكاة `success` أو `failure` أو `timeout`. |
+| `POST /mock/webhook` | يستقبل الإشعار في محاكي النظام الخارجي. |
+
+ترجع الأخطاء بصيغة `{ "error": { "code", "message", "details"? } }`. يشير `400` إلى مدخلات غير صالحة، و`404` إلى مورد غير موجود، و`500` إلى خلل غير متوقع. قد تعيد طبقة تحليل الطلب رموزًا مثل `413` عند تجاوز حد حجم الحمولة.
+
+## تغيير الحالة وحدود المعاملة
+
+1. تحدّث المعاملة الأولى الطلب وتضيف سجل النشاط وحدث تكامل بالحالة `pending` عند تغيّر الحالة فعليًا. يضمن `COMMIT` حفظ السجلات مترابطةً أو التراجع عنها معًا.
+2. يرسل الخادم الحدث بطلب `POST` بعد إقفال المعاملة، بمهلة قصوى يحددها `WEBHOOK_TIMEOUT_MS`. يبقى تحديث الطلب محفوظًا عند فشل الاتصال.
+3. تسجّل معاملة ثانية النتيجة `delivered` أو `failed` ومحاولة الإرسال والتفاصيل ذات الصلة في سجل النشاط.
+4. يعيد الخادم `200` لعملية الحفظ الناجحة مع نتيجة الإشعار في `integration`. تكون قيمته `null` عند ثبات الحالة. وإذا تعذّر تسجيل نتيجة الإرسال، تبقى النتيجة غير معلومة وقد يظل الحدث `pending`.
+
+يطبق التصميم جزء الحفظ الدائم من نمط transactional outbox. يُحفَظ قصد الإرسال مع تغيير الحالة، وتنفّذ العملية الحالية محاولة واحدة مباشرة. إعادة التسليم في الخلفية فرصة مستقبلية.
+
+<a name="frontend-structure"></a>
+
+## تنظيم الواجهة الأمامية
+
+<div dir="ltr" align="left">
+
+```text
+client/src/
+  app/
+  layouts/
+  pages/
+  features/
+    requests/
+    activity/
+    integrations/
+  components/
+    layout/
+    notifications/
+    ui/
+  hooks/
+  api/
+  lib/
+  i18n/
 ```
 
-Two npm workspaces. In development Vite serves the UI and proxies `/api`; in production Express also serves
-the built UI. The mock webhook lives in the same process for convenience, but is always reached over real
-HTTP through `WEBHOOK_URL`, so pointing at another system is a configuration change.
+</div>
 
-## Data model
+| الموضع | المسؤولية وسبب الفصل |
+| ---: | ---: |
+| `app/` و`layouts/` | يركّب `App.tsx` المزوّدات والتخطيط والمسارات. يفصل `AppLayout` إطار الصفحة عن حالتها. |
+| `pages/` | لكل مسار نقطة دخول تملك حالة الصفحة، مثل الفلاتر والنافذة المفتوحة. |
+| `features/` | تبقى مكوّنات الطلبات والنشاط والتكاملات واستعلاماتها وتحديثاتها قرب الوظيفة التي تخدمها. تستخدم نافذة الطلب قائمة النشاط نفسها لعرض تاريخه. |
+| `components/` | التنقل ومبدّل اللغة وموفّر التنبيهات، وعناصر مشتركة للفلاتر وحالات الاستعلام وعرض النص المختلط. |
+| `hooks/` و`lib/` | قراءة المسار، وتنسيق التاريخ بحسب اللغة، وتنسيق مرجع الطلب. |
+| `api/` و`i18n/` | يملك الأول عميل HTTP والعقود والأخطاء، ويتولى الثاني موارد الترجمة وإعداداتها. تستورد الواجهة قيم العقد وتترجمها عند العرض. |
 
-| Table | Purpose | Key columns |
-|---|---|---|
-| `team_members` | Predefined assignees | `id`, `name`, `role` |
-| `requests` | Source of truth | customer, title, description, `priority`, `status`, contacts, `assignee_id` (nullable FK), timestamps |
-| `activity_log` | Append-only history | `request_id`, `action`, `details` (JSON), `created_at` |
-| `integration_events` | Durable notification record | `event_id` (UUID), `payload`, `status`, `attempts`, `last_attempt_at`, `response_status`, `last_error` |
+تتجه الاعتماديات من `app/` إلى الصفحات وميزات العمل ثم الوحدات المشتركة. يبقى عميل API مستقلًا عن الواجهة والترجمة. يقرأ `useCurrentRoute` الجزء `hash` من عنوان الصفحة باشتراك مباشر، فتستخدم القائمة و`AppRoutes` مصدرًا واحدًا وتدعم الروابط المباشرة وسجل المتصفح. تكفي هذه الآلية للمسارات الثلاثة.
 
-`CHECK` constraints back up the API validation. Triggers reject `UPDATE` and `DELETE` on `activity_log`, so
-immutability does not depend on the absence of an endpoint.
+يُنشأ `QueryClient` مرةً واحدة عند تحميل الصفحة. تحتفظ الميزات بمفاتيح الاستعلام قرب عملياتها، وتطلب تحديث الاستعلامات بعد التعديل لإظهار القيم المؤكدة من الخادم. يلتقط التحديث الدوري كل 15 ثانية تغييرات المستخدمين الآخرين وطلبات REST عند نشاط الصفحة. يُستخرج المكوّن المشترك عند وجود مستهلك ثانٍ فعلي.
 
-## API
+## التوطين
 
-| Method and path | Notes |
-|---|---|
-| `POST /api/requests` | `201`; status is always `new` |
-| `GET /api/requests?status=&priority=` | High priority first, then oldest |
-| `GET /api/requests/:id` | |
-| `PATCH /api/requests/:id` | Partial update; returns `{ data, integration }` |
-| `GET /api/team-members` | |
-| `GET /api/activity?requestId=&limit=` | Newest first |
-| `GET /api/integrations?status=&limit=` | Newest first |
-| `GET`, `PUT /api/simulation` | Demo control: `success`, `failure` or `timeout` |
-| `POST /mock/webhook` | Simulated external system |
+الإنجليزية هي اللغة الافتراضية باتجاه LTR، والعربية باتجاه RTL. تتولى `i18next` و`react-i18next` التوطين ضمن `client/src/i18n/`.
 
-Errors always have the shape `{ "error": { "code", "message", "details"? } }`, with `400` for validation,
-`404` for unknown resources and `500` for unexpected faults.
+- `en.ts` هو مرجع المفاتيح، ويتحقق فحص الأنواع من تطابق `ar.ts` معه، مع اختلاف صيغ الجمع بحسب اللغة.
+- يعرّف `index.ts` اللغات ويستعيد الاختيار من `localStorage` ويضبط `lang` و`dir` وعنوان الصفحة. إضافة لغة تتطلب موردًا ومدخلًا في `LANGUAGES`.
+- تبقى القيم التشغيلية، مثل `waiting_for_customer`، موحدة في SQLite وREST API وحمولات webhook. تترجم الواجهة التسميات وتبديل اللغة لا يجري كتابة في واجهة API.
+- تُترجم رسائل الواجهة باستخدام `error.code`، وتبقى `message` بالإنجليزية لمستهلكي API. تُصان نصوص العملاء والأسماء والأدوار والأسباب التقنية كما وردت، ويُستخدم `<bdi>` لعزل الاتجاه عند عرض النص المختلط.
 
-## Status change and transaction boundary
+<a name="trade-offs"></a>
 
-1. **One transaction:** update the request, append audit entries, insert a `pending` integration event.
-2. **Commit.** The user's change is now safe.
-3. **Outside the transaction:** POST the event, bounded by `WEBHOOK_TIMEOUT_MS`.
-4. **Second transaction:** mark the event `delivered` or `failed` and append the matching audit entry.
-5. Respond `200` with the saved request and the notification outcome as a separate field.
+## المفاضلات والحدود
 
-A failed notification is not an API error, because the requested operation succeeded. `integration` is
-`null` when the status did not actually change. No transaction is held open during network I/O.
+- **SQLite عبر `node:sqlite`.** يتيح تشغيلًا محليًا بملف واحد من دون مترجم أو ملف تنفيذي مستقل لـSQLite. يفرض هذا الاختيار [نطاق إصدارات Node.js الموثّق](../README.md#run-it).
+- **إرسال متزامن بعد الحفظ.** ينتظر المتصل حتى الرد أو انتهاء المهلة، ويحصل على نتيجة مباشرة في الظروف المعتادة. زمن الاستجابة يشمل انتظار النظام الخارجي، ومحاولة التسليم الوحيدة لا تضمن وصول الإشعار ولا توفر تسليمًا مرة واحدة بالضبط.
+- **الانقطاع وترتيب التسليم.** عند توقف العملية بعد الحفظ وقبل تسجيل النتيجة، يبقى الحدث `pending` ويظهر للمستخدم ويُحصى في تحذير بدء التشغيل. قد يكون المستقبِل قد عالجه بالفعل. يحتاج أي مسار إعادة إرسال مستقبلًا إلى إزالة التكرار باستخدام `eventId` والنظر في `occurredAt` عند وصول التغييرات السريعة بترتيب مختلف.
+- **تعديلات متزامنة.** ترسل الواجهة الحقول التي عدّلها المستخدم فقط. يحمي ذلك الحقول الأخرى، ويسري آخر حفظ عند تعديل الحقل نفسه.
+- **التحقق وعقود API.** تحقق الواجهة سريع، والخادم هو المرجع. أنواع العقد والقيم المسموح بها معرّفة في مساحتَي العمل. إبقاؤها قصيرة ومستقرة يجنب إضافة حزمة مشتركة وخطوة بناء جديدة.
+- **النطاق المحلي.** يستمع الخادم على `127.0.0.1` افتراضيًا ويعمل بلا مصادقة، ولذلك لا تُسجَّل هوية من أجرى التغيير. وضع المحاكاة في الذاكرة ويعود إلى `success` عند إعادة التشغيل.
 
-This borrows the durable half of the transactional outbox pattern: the intent to notify is committed
-together with the change. It deliberately has **no relay worker**.
+[تقييم المفاضلات وأثرها التشغيلي](solution-assessment.md) · [الفرص المستقبلية](future-roadmap.md)
 
-## Localization
-
-The interface is available in English (default, left to right) and Arabic (right to left), using `i18next`
-and `react-i18next`. Everything is in `client/src/i18n/`:
-
-- `en.ts` is the reference resource, grouped by feature. `ar.ts` is typed against it, so a missing or
-  misspelled key fails the type check. Plural forms are the one exception, because languages differ.
-- `index.ts` lists the languages, restores the choice from `localStorage`, and keeps the document's
-  language, direction and title in step.
-
-**Business values stay language-independent.** The database, API and webhook payloads only ever contain
-canonical values such as `waiting_for_customer`. Labels are looked up when a value is displayed. Two users
-can therefore work in different languages on the same data, filters and integrations do not depend on a
-translation, and switching language makes no API write.
-
-API errors follow the same rule: the interface translates the stable `error.code` and ignores the English
-`message`, which remains for API consumers. Customer text, team members' names and roles, and raw technical
-errors are never translated; they are isolated (`<bdi>`) so that mixed scripts keep their order.
-
-To add a language, add a resource file and one entry in `LANGUAGES`.
-
-## Trade-offs
-
-- **Synchronous delivery.** The caller waits up to the timeout, in exchange for an immediate, accurate
-  outcome and no background worker. A relay worker is the first thing to add for production.
-- **`node:sqlite` instead of a native package.** No SQLite compiler or separate binary is needed on a
-  clean clone. The toolchain supports the Node versions listed in the [README](../README.md#run-it).
-- **Last write wins.** The UI sends only the fields that changed, which limits but does not remove
-  overwrites between concurrent editors.
-- **API types and allowed values exist in both workspaces.** They are short and stable; a shared package
-  would add a build step before either side could start.
-- **Validation is written twice,** in the client for fast feedback and in the server as the authority.
-
-## Limitations
-
-- Delivery is **neither guaranteed nor exactly-once.** One attempt is made per event.
-- If the process dies between commit and recording the outcome, the event stays `pending`. It is visible in
-  the UI and counted in a startup warning, but nothing re-sends it.
-- In that crash window the receiver may already have processed the event, so any future re-send can
-  duplicate it. Receivers should deduplicate on `eventId`.
-- Rapid changes to one request may arrive out of order; receivers should compare `occurredAt`.
-- There is no authentication, so the server binds to `127.0.0.1` by default and history has no actor.
-- The simulation mode is held in memory and returns to `success` on restart.
+</div>

@@ -1,64 +1,62 @@
-# Discovery
+<div dir="rtl" align="right">
 
-## Business problem
+# تحليل المشكلة واكتشاف المتطلبات
 
-Customer requests arrive through several channels and are tracked informally. The operations team cannot
-reliably answer three questions: *what is outstanding, who owns it, and was the customer's system told when
-it changed?*
+## مشكلة العميل والهدف
 
-**Objective:** one place to record, own, progress and audit customer requests, with external notification
-that is visible when it fails and never costs the team their work.
+تصل طلبات العملاء من قنوات متفرقة ويجري تتبّعها بصورة غير موحدة. يصعب على فريق العمليات معرفة الطلبات المفتوحة، ومن يتابع كل طلب، وأيها يستحق الأولوية، وهل وصل تغيير الحالة إلى النظام الخارجي. كما يصعب تفسير ما حدث لاحقًا عند غياب سجل موحد.
 
-## Confirmed requirements
+الهدف هو جمع الاستقبال والإسناد والمتابعة والتدقيق في مكان واحد. يجلب المساران، واجهة الويب وREST API، الطلبات إلى سير العمل نفسه. وتبقى نتائج الإشعار مرئية عند الفشل حتى يحافظ الفريق على التحديث الذي أنجزه ويعرف ما يحتاج إلى متابعة.
 
-Stated explicitly in the assessment brief.
+<a name="confirmed-requirements"></a>
 
-- Intake through the web UI and a REST API, with validation and persistence in SQLite.
-- Customer name, title, description, priority and contact information on each request.
-- Kanban board with four statuses: New, In Progress, Waiting for Customer, Completed.
-- Edit details, change priority and status, assign and reassign; filter by status and priority.
-- Timestamps and current ownership visible.
-- A real HTTP call to a simulated external endpoint on each actual status change, with deterministic
-  success and failure, and recorded outcomes.
-- A request update survives external delivery failure.
-- Operational history covering creation, changes, assignments, integration attempts and errors.
+## متطلبات التقييم المعتمدة
 
-## Assumptions
+- قبول الطلبات عبر الويب وREST API مع التحقق من المدخلات وحفظها في SQLite.
+- تسجيل اسم العميل وعنوان الطلب ووصفه وأولويته وبيانات التواصل.
+- عرض لوحة Kanban بالحالات الأربع، «جديد» (`new`)، و«قيد التنفيذ» (`in_progress`)، و«بانتظار العميل» (`waiting_for_customer`)، و«مكتمل» (`completed`).
+- تعديل التفاصيل والأولوية والحالة، وإسناد الطلب وإعادة إسناده، والتصفية بالحالة والأولوية.
+- إظهار المسؤول الحالي وتوقيتَي الإنشاء وآخر تحديث.
+- إجراء اتصال HTTP فعلي بمحاكي خارجي عند التغيّر الفعلي للحالة. يجب أن يكون النجاح والفشل قابلين للتكرار وأن تُسجَّل النتيجة.
+- الحفاظ على تحديث الطلب عند فشل إرسال الإشعار.
+- تسجيل الإنشاء والتغييرات والإسناد ومحاولات التكامل وأخطائها.
 
-These are working defaults, **not confirmed customer answers**.
+## افتراضات العمل
 
-| # | Assumption | If wrong |
-|---|---|---|
-| A1 | Internal tool on a trusted machine; no authentication | Add identity, then record an actor in the audit log |
-| A2 | Team members are predefined | Add team administration |
-| A3 | A request has zero or one assignee | Add a join table |
-| A4 | Priorities are Low, Medium (default), High | Extend the enum |
-| A5 | New requests always start as New; every transition is allowed, including reopening | Add a transition map |
-| A6 | Requests are never deleted | Add archiving |
-| A7 | At least one of email or phone is required; description is required | Relax validation |
-| A8 | An open request older than 48 hours deserves attention | Change one constant |
-| A9 | Only status changes notify the external system (not creation or assignment) | Emit more event types |
+تعكس هذه الافتراضات قرارات الإصدار الأولي. يظل اعتمادها من العميل غير متحقق.
 
-## Open questions for the customer
+| المعرّف | الافتراض المستخدم | ما يتغير إذا اختلفت الحاجة |
+| ---: | ---: | ---: |
+| `A1` | أداة داخلية على جهاز موثوق تعمل بلا مصادقة | إضافة الهوية وتسجيل من أجرى التغيير |
+| `A2` | أعضاء الفريق محددون مسبقًا | إضافة إدارة الأعضاء |
+| `A3` | للطلب مسؤول واحد كحد أقصى | استخدام جدول ربط إذا تعدد المسؤولون |
+| `A4` | الأولويات منخفضة ومتوسطة افتراضيًا ومرتفعة | تعديل القيم المسموح بها |
+| `A5` | يبدأ كل طلب بحالة «جديد» وتُسمح جميع الانتقالات، بما فيها إعادة الفتح | تحديد الانتقالات المسموح بها عند الحاجة |
+| `A6` | الاحتفاظ بالطلبات بلا حذف | إضافة الأرشفة |
+| `A7` | الوصف إلزامي، وكذلك إحدى وسيلتَي التواصل على الأقل، البريد أو الهاتف | تعديل قواعد التحقق بحسب المتطلبات المؤكدة |
+| `A8` | يحتاج الطلب المفتوح لأكثر من 48 ساعة إلى انتباه | تغيير الحد أو استخدام اتفاقية مستوى خدمة |
+| `A9` | يرسل تغيير الحالة وحده إشعارًا. الإنشاء والإسناد يظهران في سجل النشاط | إصدار أنواع أحداث أخرى إذا تطلبها التكامل |
 
-1. Which external system receives notifications, and how does it authenticate and deduplicate them?
-2. Who should be alerted when a notification fails, and how quickly must it be re-sent?
-3. Are there SLAs per priority? They would replace the 48-hour rule in A8.
-4. Are any status transitions forbidden, or do any need approval?
-5. Who may see customer contact data, and how long must it be retained?
+## أسئلة معدّة للاستجلاء مع العميل
 
-## Scope
+إرسال هذه الأسئلة إلى العميل وتلقّي إجابات عليها **غير متحقق**.
 
-**In:** the confirmed requirements above, for a single-machine local deployment.
+1. ما النظام الذي يتلقّى الإشعارات؟ وكيف يصادق عليها ويمنع التكرار؟
+2. من يتابع فشل الإشعارات، وما المهلة المقبولة لإعادة الإرسال؟
+3. هل توجد اتفاقيات مستوى خدمة بحسب الأولوية يمكن أن تحل محل قاعدة 48 ساعة؟
+4. ما الانتقالات المحظورة أو التي تتطلب موافقة؟
+5. من يحق له الاطلاع على بيانات الاتصال، وما مدة الاحتفاظ بها؟
 
-**Out:** authentication, deletion, attachments, comments, drag and drop, reporting, automatic or manual
-re-delivery, multi-instance deployment.
+## نطاق الإصدار ومعايير القبول
 
-## Acceptance criteria
+النطاق هو تشغيل المتطلبات المعتمدة على جهاز واحد. تقع المصادقة والحذف والمرفقات والتعليقات والسحب والإفلات والتقارير وإعادة التسليم التلقائية أو اليدوية وتشغيل عدة مثيلات ضمن فرص لاحقة.
 
-1. A valid request created by UI or API appears in the New column and survives a restart.
-2. Invalid input is rejected with field-level messages and stores nothing.
-3. Changing status, priority, assignee or details is persisted and produces matching history.
-4. A status change sends exactly one webhook attempt; saving the same status sends none.
-5. When the webhook fails or times out, the new status is still stored, the failure is recorded with its
-   reason, and the user is told that the save succeeded but the notification did not.
+1. يظهر الطلب الصالح المنشأ من الواجهة أو REST API في عمود «جديد» وتبقى بياناته بعد إعادة التشغيل.
+2. تظهر أخطاء التحقق على الحقول ذات الصلة ويبقى التخزين خاليًا من الطلب المرفوض.
+3. تُحفَظ تغييرات الحالة والأولوية والمسؤول والتفاصيل ويظهر ما يقابلها في سجل النشاط.
+4. يجري التطبيق محاولة webhook واحدة عند تغيّر الحالة. إبقاء الحالة على قيمتها الحالية يترك سجل الإشعارات بلا حدث جديد.
+5. عند الفشل أو انتهاء المهلة تبقى الحالة الجديدة محفوظة، ويُسجَّل سبب الفشل وتظهر للمستخدم نتيجتا الحفظ والإشعار بوضوح.
+
+[تقييم الحل ومصفوفة الامتثال](solution-assessment.md)
+
+</div>

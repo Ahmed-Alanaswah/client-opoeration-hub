@@ -1,101 +1,60 @@
-# AI engineering
+<div dir="rtl" align="right">
 
-## How AI was used
+# سجل هندسة الذكاء الاصطناعي
 
-Claude Code wrote the code, tests and documentation from a brief that fixed the business rules, stack,
-reliability design and scope. The human owner set those constraints and priorities and is accountable for
-the result.
+## تحليل المتطلبات والملكية الهندسية
 
-Claude Code reported working sequentially without delegation during implementation. The commit history
-shows the progression from discovery to delivery. Codex independently reviewed the implementation afterward.
+حدّد المالك البشري مشكلة العمليات وقواعد العمل والتقنيات ونطاق التقييم وأولويات الاعتمادية. ظهرت خطة التنفيذ في تحليل المشكلة والبنية، ثم تهيئة المشروع، وبناء الخادم والبيانات، والاختبارات، والواجهة، وفحص المتصفح والاستنساخ النظيف. يملك المهندس البشري قرارات النطاق وقبول المخرجات والموافقة على دمج الإصدار.
 
-Order of work: discovery and architecture, workspace, API and database, tests, UI, browser verification,
-clean-clone verification.
+نفّذ Claude Code التطبيق والاختبارات والوثائق. أفاد بأنه عمل بالتتابع دون تفويض أثناء التنفيذ. يبيّن سجل Git ترتيب التسليم من التحليل إلى التنفيذ، وأجرى Codex مراجعات مستقلة بعد التنفيذ. **حالة إرسال أسئلة الاستجلاء الأصلية إلى العميل: غير متحقق.** المتاح هو [قائمة الأسئلة المعدّة](discovery.md) من دون دليل على إرسالها أو ورود إجابات.
 
-## Decisions made during implementation
+## قرارات التنفيذ وتصحيحاته
 
-| Decision | Reason |
-|---|---|
-| `node:sqlite` rather than a native SQLite package | No compiler or prebuilt binary needed on a clean clone |
-| Added `GET` and `PUT /api/simulation` | The demo needs an explicit, repeatable failure switch |
-| Added a `timeout` simulation mode | Makes the bounded timeout demonstrable |
-| Append-only history enforced by SQL triggers | Immutability should not rest on the absence of an endpoint |
-| No manual re-send | Outside the agreed scope; recorded as a limitation |
+| القرار أو النتيجة | السبب والأثر |
+| ---: | ---: |
+| استخدام `node:sqlite` | قابلية إعادة التشغيل من نسخة نظيفة دون مترجم أو حزمة SQLite أصلية منفصلة |
+| إضافة `GET /api/simulation` و`PUT /api/simulation` مع `timeout` | تبديل نتيجة التكامل بصورة صريحة وقابلة للتكرار، وتجربة حدود انتظار الشبكة |
+| جعل سجل النشاط قابلًا للإضافة فقط بمشغلات SQL | حماية التاريخ في قاعدة البيانات حتى عند الوصول إليها خارج REST API |
+| محاولة إرسال واحدة وتأجيل الإعادة اليدوية | إبقاء التقييم مركّزًا على ذرية الحفظ وعرض نتيجة المحاولة. الاسترداد جزء من خارطة الجاهزية. |
+| اختيار منفذ محرر للتو في اختبار الوجهة غير المتاحة | قد يرفض `fetch` المنفذ `9` مباشرة. يتأكد الاختبار من `ECONNREFUSED` على منفذ لا يستمع إليه خادم. |
+| إدارة نتائج التحديث في hook مشترك | انتقال البطاقة إلى عمود آخر يزيل مكوّنها من الشجرة. تبقى رسالة النتيجة مع التحديث بدل دورة حياة البطاقة. |
+| إرسال الحقول المعدّلة من النموذج | إبقاء تعديلات الزملاء على الحقول الأخرى عند تزامن التحرير |
 
-## Findings and corrections
+## الأدلة التي أبلغ عنها منفّذ التطبيق
 
-- The unreachable-endpoint test first used port 9, which `fetch` may refuse without connecting. It now
-  uses a port that was just released and asserts `ECONNREFUSED`.
-- A status change moves a card to another column and unmounts it, which would drop callbacks passed to
-  that call. Outcome messages are therefore handled in the shared update hook.
-- The edit form sends only changed fields, so it does not overwrite a colleague's edit to another field.
+أبلغ Claude Code عن نجاح 22 اختبارًا عبر `npm test`. شملت الاختبارات الإنشاء والتحقق والإسناد والتصفية وثبات البيانات عند إعادة فتح SQLite، ونجاح التسليم وفشل HTTP والمهلة وتعذّر الوصول. غطّت أيضًا إبقاء الحالة بلا حدث جديد عند تكرار القيمة، وحفظ الحدث قبل التسليم، والتراجع عند تعذّر تسجيله، وحماية سجل النشاط.
 
-## Implementation verification reported by Claude Code
+أبلغ عن التحقق يدويًا في Chromium المدمج من إنشاء الطلب والتحقق والإسناد والتعديل وتغيير الحالة وفلتر الأولوية، ورسائل نجاح وفشل الإشعار وصفحتَي التكاملات والنشاط، وعرض اللوحة بعرض هاتف. كما أبلغ عن `npm ci` والاختبارات والبناء والتشغيل واستمرار البيانات بعد إعادة التشغيل في نسخة نظيفة. في تلك الجولة اقتصرت البيئة المبلّغ عنها على Windows وNode.js 26 والمتصفح المدمج. بقيت اختبارات الحمل وقارئات الشاشة خارجها.
 
-**Automated** (`npm test`, 22 passing): creation, validation, assignment, filtering, persistence across a
-reopen, delivery success, HTTP failure, timeout, unreachable endpoint, no event for an unchanged status,
-event committed before delivery, rollback when the event cannot be stored, and append-only history.
+## مراجعة Codex المستقلة الأولى وإصلاح `P1`
 
-**By hand in a browser:** form validation, creation, assignment, status change, editing, priority filter,
-successful and failed notification messages, Integrations and Activity views, and the phone-width board.
+راجع Codex الالتزام `d8b6b12` وفق المتطلبات المسجلة حينها، مع توثيق غياب نص التقييم الأصلي عن تلك الجولة. ثبُت أن `DatabaseSync.isTransaction` غير متاحة في Node.js 22.13–22.15. عند فرض خطأ على 22.13.0 بقي صف غير مُعتمد ظاهرًا للاتصال نفسه وتعذّر بدء معاملة الكتابة التالية. في `9770694` أصبح التراجع يُحاوَل عند غياب الخاصية ووُثّق نطاق Node.js المتوافق مع أدوات الاختبار. [توثيق واجهة SQLite](https://nodejs.org/api/sqlite.html#databaseistransaction)
 
-**On a clean clone:** `npm ci`, tests, production build, start, and data surviving a restart.
+- نجحت الاختبارات الـ22 بعد الإصلاح على Node.js 22.13.0 و26.13.1. نجح البناء وفحص أنواع الواجهتين على 26.13.1.
+- طابق استنساخ محلي مستقل `d8b6b12` رأس `main` على GitHub حينها. نجحت فيه `npm ci --offline` والبناء و`npm start`. تحقّق Codex من REST بعد `HTTP 503` وإعادة تشغيل الخادم، ومن الإنشاء والتعديل والإسناد والتصفية والحالات الأربع والتوقيتات وسجل النشاط في قاعدة اختبار مستقلة.
+- تحقق Codex من واجهة المتصفح، بما فيها رسالتا نجاح الإشعار وفشله وصفحتا النشاط والتكاملات. رُصدت مسألتان `P2` آنذاك. استخدم المثال معرّف الطلب `1`، وكانت الواجهة تصف نتيجة الإرسال المجهولة بأنها فشل. عدّلت المراحل التالية شرح استخدام المعرّف وأظهرت رسالة مستقلة للنتيجة غير المعلومة.
+- كان `main` البعيد عند `d8b6b12` بسبعة التزامات في تلك الجولة. سُجّل الإصلاح محليًا أولًا. ما زالت مفاضلتا آخر حفظ يفوز وإمكان اختلاف ترتيب الإشعارات موثقتين في البنية.
 
-**Not verified:** screen readers, browsers other than the built-in Chromium one, operating systems other
-than Windows, Node versions other than 26, and behaviour under load.
+## التوطين والتحقق حتى `ae11627`
 
-## Independent engineering review — 2026-12-16
+نفّذ Claude Code العربية والإنجليزية على خط الأساس الذي يتضمن إصلاح `P1`. أُضيفت رسالة للنتيجة المجهولة، وإعادة محاولة عند تعذّر تحميل الفريق أو وضع المحاكاة، وقائمة موحدة تحافظ على ظهور المسؤول الحالي عند تعذّر تحميل الفريق. أصبحت قيم الحالات والأولويات مرجعًا واحدًا داخل العميل، ومكانها الحالي `client/src/api/contracts.ts`. وعالج Claude ظهور مفتاح ترجمة خام لخطأ البريد ومحاذاة عناوين جدول التكاملات.
 
-- **Scope.** Reviewed commit `d8b6b12` against the requirements recorded in [Discovery](discovery.md#confirmed-requirements).
-  The original assessment text was unavailable, so formal assessment sign-off remains pending.
-- **P1 fixed.** `DatabaseSync.isTransaction` is absent on Node 22.13–22.15. On Node 22.13.0, a forced
-  failure in the original transaction helper left its inserted row visible on the connection and made the
-  next write transaction fail. The helper now attempts rollback when the getter is unavailable. The runtime
-  range in the manifest, lockfile and setup documentation reflects the supported test toolchain versions.
-  [Node.js SQLite API](https://nodejs.org/api/sqlite.html#databaseistransaction)
-- **Automated checks.** All 22 existing tests passed after the fix on Node 22.13.0 and 26.13.1. The production
-  build and both workspace type checks passed on Node 26.13.1. Assertions cover persisted state,
-  validation details, audit entries, delivery outcomes, rollback on failed event insertion, and SQL audit
-  immutability. The browser checks used a separate local test database.
-- **Clean clone and REST.** A fresh local clone of `d8b6b12` matched GitHub `main`. Offline `npm ci` from the
-  lockfile, the production build, and `npm start` succeeded. REST checks covered validation, intake,
-  editing, reassignment, four statuses, both filters, timestamps, HTTP 503 and its audit entry, and
-  persistence across a server restart. An HTTP 503 came after the request transaction had committed and
-  the updated status remained readable after restart.
-- **Browser.** Exercised form validation, intake, editing, assignment, the four board states, both filters,
-  success and failure messages, Activity Log, and Integrations in the in-app browser against that build.
-- **P2 observations.** The README PATCH example targets request `1`, which may be seeded data. The UI
-  reports an unrecorded delivery outcome as a notification failure even when the receiver may have accepted it.
-  Same-field concurrent edits remain last-write-wins and outbound delivery order can differ from update order.
-  Load, screen readers, and additional browser and operating-system combinations remain unverified.
-- **GitHub.** Verified the remote default branch was `main` at `d8b6b12`, with seven commits in the reviewed
-  history. The independent review changes were committed locally.
+أبلغ Claude عن نجاح الاختبارات الـ22 وفحص الأنواع والبناء، واختبار الإنتاج بقاعدة منفصلة. شمل الفحص المبلّغ عنه الإنشاء والتحقق والتعديل والحالات وفلتر الأولوية والسجل باللغتين، والإسناد وفلتر الحالة وعرض الهاتف وفشل webhook بالعربية، ونجاحه بالإنجليزية. كما أبلغ عن بقاء اللغة بعد إعادة التحميل، ومحاكاة أخطاء الشبكة والفريق والنتيجة المجهولة. لم يبلّغ عن مراجعة لغوية ثانية أو اختبارات واجهة آلية.
 
-## Localization and focused improvements — 2026-12-16
+أعاد Codex التحقق من `ae11627` مباشرة. نجحت الاختبارات الـ22 وفحص الأنواع والبناء والتشغيل من GitHub على Node.js 22.13.0. غطّى المتصفح دورة الطلب والتصفية وإشعارات `200` و`503` واتجاهَي العرض وثبات التفضيل. تطابقت استجابات REST للطلبات والنشاط والتكاملات والمحاكاة حرفيًا قبل تبديل اللغة وبعده، وكان `ae11627` رأس `main` المحلي والبعيد.
 
-Implemented by Claude Code, working alone, on top of the reviewed baseline including the P1 rollback fix.
+## إعادة تنظيم الواجهة
 
-**Architecture review.** The server was left unchanged: routes only parse, call a service and respond;
-webhooks are sent after commit; and the layers are already simple. The problems below were in the client.
+طلب المالك التنظيم البنيوي ونفّذه Claude Code من `ae11627`. انتقل `App.tsx` من 113 سطرًا تجمع التنقل والرسائل والترويسة واللغة إلى 13 سطرًا لتركيب التطبيق. انفصلت الصفحات والنموذج ومخططه والتحقق وسجل الطلب، ونُقلت عقود API ورموز الأخطاء وأفعال سجل النشاط إلى وحدات API. يعتمد المسار على اشتراك مباشر في `hash`. حافظ هذا التقسيم على الاعتماديات الموجودة وعلى إنشاء `QueryClient` واحد لكل تحميل. [تنظيم الواجهة](architecture.md#frontend-structure)
 
-| Problem found | Change |
-|---|---|
-| An unrecorded delivery outcome was reported as a failure (P2 in the independent review) | It now has its own message saying the result is unknown |
-| A failure to load the team list or simulation mode was silent | Both show the standard error with a retry |
-| Without the team list, the edit form showed an owned request as Unassigned | The board and form share one assignee list that always includes the current owner |
-| Status and priority values were repeated in types, labels and form validation | One list in `client/src/api.ts` is the source for all three |
+أبلغ Claude عن تطابق CSS وفحص الاستيراد، وتطابق HTML وقيم الحقول والتركيز في 16 حالة بين النسختين، وعن نجاح الاختبارات والبناء ومسارات العمل باللغتين. وشمل فحصه المبلّغ عنه ظهور طلب REST بالتحديث الدوري، واختفاء التأكيدات تلقائيًا، وبقاء رسائل الخطأ، وسجل المتصفح، ومحاكاة أخطاء الشبكة والتحقق والنتيجة المجهولة. ورصد على النسختين احتمال أن يُغلق نموذج فُتح فور إقفال نموذج آخر بسبب وصول حدث `close` متأخرًا بنحو 0.3 ثانية. هذه ملاحظة مبلّغ عنها خارج إصلاحات هذه الجولة.
 
-**Found during browser verification and fixed:** the malformed-email message appeared as a raw translation
-key, and Integrations table headings were centred rather than aligned with their columns.
+## التحقق المستقل من الفرع النهائي
 
-**Verified.** The 22 tests (unchanged), type checks and production build pass. In the browser, against the
-production build and a separate database: creation, validation, editing, status changes, the priority filter
-and the activity log in both languages; assignment, the status filter, the failed webhook and the phone-width
-layout in Arabic; the successful webhook in English. The language survived a reload, and switching it made
-no write request and left all API data identical. Unknown-outcome, network and team-list errors were
-checked by simulating those responses in the browser.
+فحص Codex فرق `ae11627..40c0dc7`. اقتصرت إعادة التنظيم على مصدر العميل، وتطابق الخادم والاختبارات وملف القفل وموارد الترجمة وملف CSS. فُحص 49 ملفًا من TypeScript داخل العميل ولم تظهر دورات في الاستيراد المحلي. تطابق CSS المبني حرفيًا. وفي المتصفح المدمج طابقت بنية اللوحة العربية والإنجليزية، ونموذج التعديل العربي وتركيزه، وصفحة التكاملات الإنجليزية وقيم حقولها الفعلية، سلوك الإصدار المرجعي في الحالات المقارنة.
 
-**Not done.** The Arabic text has not been reviewed by a second person, and there are no automated UI tests.
+نجحت دورة الطلب في المتصفح بقاعدة معزولة وظهور طلب أُنشئ عبر REST من غير إعادة تحميل يدوية. شمل الفحص الرجوع والتقدّم والروابط المباشرة وإعادة التحميل ومسارًا غير معروف، والمؤقت التلقائي لتنبيه النجاح وإغلاق تنبيه الفشل، وثبات تحديث الطلب عند `503`. دعمت الاختبارات استمرار إصلاح التراجع `P1`. بقيت إعادة الاستعلام العامة بعد التحديث خيارًا بسيطًا لهذا الحجم، ويمكن تضييق نطاقها إذا أثبت القياس الحاجة.
 
-**Possible later improvement:** every change refreshes all visible queries. That is simple and correct at
-this size; target the refresh if the data grows.
+تسجل [نتائج الاختبارات وأدلتها](testing-guide.md) فحص الاستنساخ النظيف والأوامر. ويسجل [تقييم الحل](solution-assessment.md) الامتثال وقرار التسليم. لم يظهر عيب `P0` أو `P1` جديد في الفحوص المنفّذة.
+
+</div>

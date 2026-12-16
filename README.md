@@ -1,72 +1,124 @@
-# Client Operations Hub
+<div dir="rtl" align="right">
 
-An internal tool that gives an operations team one place to record customer requests, see who owns them,
-move them to completion, and know whether the customer's external system was told.
+# مركز عمليات العملاء · Client Operations Hub
 
-**The problem:** requests arrive through several channels, ownership is unclear, and failed notifications
-go unnoticed. **The solution:** web and API intake into one board, a permanent history of every change, and
-webhook notifications whose failures are visible but never cost the team a saved update.
+أداة داخلية تجمع طلبات العملاء الواردة من قنوات متفرقة في لوحة عمل واحدة. يستطيع فريق العمليات تحديد أولوية كل طلب والمسؤول عنه ومتابعته حتى الإكمال. ويبيّن سجل النشاط ما تغيّر وما إذا وصل إشعار الحالة إلى النظام الخارجي. يبقى تحديث الطلب محفوظًا عند فشل الإشعار.
 
-## Run it
+<a name="run-it"></a>
 
-Requires npm and **Node.js 22.13+ within Node 22, Node 24, or Node 26 and later**. SQLite is built into
-Node. The database, schema, team members and sample requests are created on first start.
+## التشغيل محليًا
 
-```
-npm install
+تحتاج إلى Git و`npm` وإصدار **Node.js 22.13 فأحدث ضمن سلسلة 22، أو Node.js 24، أو Node.js 26 فأحدث**، وصلاحية كتابة في مجلد المشروع أو في مسار قاعدة البيانات المخصص. تأتي SQLite مدمجة في Node.js ولا تحتاج إلى خدمة منفصلة. ينشئ الخادم ملف القاعدة ومخططها وأعضاء الفريق تلقائيًا، ويضيف الطلبات النموذجية إذا كانت القاعدة فارغة وكانت `SEED_DEMO_DATA=true`.
+
+<div dir="ltr" align="left">
+
+```bash
+git clone https://github.com/Ahmed-Alanaswah/client-opoeration-hub.git
+cd client-opoeration-hub
+node --version
+npm --version
+npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. The API listens on http://127.0.0.1:4000.
+</div>
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | API and UI with live reload |
-| `npm test` | Automated tests |
-| `npm run typecheck` | Type checks for both workspaces |
-| `npm run build` | Production build |
-| `npm start` | Serve the built app and API on http://127.0.0.1:4000 |
+افتح واجهة التطوير على `http://localhost:5173`. تستمع واجهة API على `http://127.0.0.1:4000`، ويمرّر Vite طلبات `/api` إليها. يثبّت `npm ci` الإصدارات المحددة في `package-lock.json`. أوقف خادم التطوير قبل تشغيل نسخة الإنتاج في النافذة نفسها.
 
-To start again with fresh sample data, stop the app and delete `server/data`.
+<div dir="ltr" align="left">
 
-The interface is in English or Arabic; switch at the top of any page. The choice is remembered in the
-browser and never affects stored data.
+```bash
+npm test
+npm run typecheck
+npm run build
+npm start
+```
 
-## Configuration
+</div>
 
-All optional. Copy `.env.example` to `.env` to override.
+في الإنتاج، يقدّم Express الواجهة وREST API على `http://127.0.0.1:4000`. يحتاج `npm start` إلى بناء الخادم مسبقًا، ويحتاج عرض الواجهة إلى بناء العميل أيضًا.
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `PORT` | `4000` | API port |
-| `HOST` | `127.0.0.1` | Bind address. There is no authentication, so think before widening it |
-| `DATABASE_PATH` | `data/hub.db` | SQLite file, relative to `server/` |
-| `WEBHOOK_URL` | Built-in simulator | Where status changes are sent |
-| `WEBHOOK_TIMEOUT_MS` | `3000` | Longest wait for the external system |
-| `SEED_DEMO_DATA` | `true` | Add sample requests to an empty database |
+| الأمر | الغرض |
+| ---: | ---: |
+| `npm run dev` | تشغيل الواجهة وواجهة API في وضع التطوير مع إعادة التحميل |
+| `npm test` | تشغيل الاختبارات الآلية |
+| `npm run typecheck` | فحص الأنواع في مساحتي العمل |
+| `npm run build` | بناء نسخة الإنتاج |
+| `npm start` | تقديم الواجهة المبنية وواجهة API على `http://127.0.0.1:4000` بعد البناء |
 
-## API examples
+لتجديد البيانات النموذجية، أوقف التطبيق ثم احذف `server/data` **فقط إذا كانت قاعدة تجربة يمكن الاستغناء عنها**. يتذكر المتصفح اختيار العربية أو الإنجليزية من أعلى أي صفحة. يغيّر الاختيار اتجاه العرض ولغته ويبقي بيانات الطلبات كما هي.
 
-These use bash quoting. In PowerShell, use the `Invoke-RestMethod` form in the demo below.
+## الإعدادات
+
+جميع الإعدادات اختيارية. انسخ `.env.example` إلى `.env` لتجاوز القيم الافتراضية.
+
+| المتغير | القيمة الافتراضية | الغرض |
+| ---: | ---: | ---: |
+| `PORT` | `4000` | منفذ واجهة API |
+| `HOST` | `127.0.0.1` | يقصر الاستماع الافتراضي على الجهاز المحلي لأن التطبيق يعمل بلا مصادقة |
+| `DATABASE_PATH` | `data/hub.db` | مسار ملف SQLite بالنسبة إلى `server/` |
+| `WEBHOOK_URL` | محاكي التكامل المدمج | وجهة إشعارات تغيير الحالة |
+| `WEBHOOK_TIMEOUT_MS` | `3000` | الحد الأقصى للانتظار بالمللي ثانية |
+| `SEED_DEMO_DATA` | `true` | إضافة الطلبات النموذجية عندما تكون قاعدة البيانات فارغة |
+
+## أمثلة REST API
+
+نفّذ الأمثلة في بيئة تجربة. استخدم معرّف الطلب الذي تعيده عملية الإنشاء في مسار التعديل والسجل. حوّل المحاكي إلى وضع `success` قبل التحقق من الإشعار الناجح.
+
+### أوامر cURL في Bash
+
+<div dir="ltr" align="left">
 
 ```bash
 # Create
-curl -X POST http://127.0.0.1:4000/api/requests -H "Content-Type: application/json" \
+api="${HUB_API_URL:-http://127.0.0.1:4000/api}"
+curl -i -X POST "$api/requests" -H "Content-Type: application/json" \
   -d '{"customerName":"Acme Ltd","title":"Cannot log in","description":"Reset email never arrives.","priority":"high","contactEmail":"it@acme.example"}'
 
-# Assign and change status in one call (use the id returned above in place of 1)
-curl -X PATCH http://127.0.0.1:4000/api/requests/1 -H "Content-Type: application/json" \
+# Assign and change status in one call
+read -r -p "Request ID: " request_id
+curl -X PATCH "$api/requests/$request_id" -H "Content-Type: application/json" \
   -d '{"assigneeId":1,"status":"in_progress"}'
 
-# Filter, and read history
-curl "http://127.0.0.1:4000/api/requests?status=in_progress&priority=high"
-curl "http://127.0.0.1:4000/api/activity?requestId=1"
+# Filter and read history
+curl "$api/requests?status=in_progress&priority=high"
+curl "$api/activity?requestId=$request_id"
 
-# Make the simulated external system fail: success | failure | timeout
-curl -X PUT http://127.0.0.1:4000/api/simulation -H "Content-Type: application/json" -d '{"mode":"failure"}'
+# Set the simulator mode: success | failure | timeout
+curl -X PUT "$api/simulation" -H "Content-Type: application/json" -d '{"mode":"failure"}'
 ```
 
-An update whose notification failed still returns `200`, with the outcome reported separately:
+</div>
+
+### أوامر PowerShell
+
+<div dir="ltr" align="left">
+
+```powershell
+$api = if ($env:HUB_API_URL) { $env:HUB_API_URL } else { 'http://127.0.0.1:4000/api' }
+$body = @{
+    customerName = 'Acme Ltd'
+    title = 'Cannot log in'
+    description = 'Reset email never arrives.'
+    priority = 'high'
+    contactEmail = 'it@acme.example'
+} | ConvertTo-Json
+$created = Invoke-RestMethod "$api/requests" -Method Post -ContentType application/json -Body $body
+$requestUrl = "$api/requests/$($created.data.id)"
+Invoke-RestMethod "$api/simulation" -Method Put -ContentType application/json -Body '{"mode":"success"}'
+Invoke-RestMethod $requestUrl -Method Patch -ContentType application/json -Body '{"assigneeId":1,"status":"in_progress"}'
+Invoke-RestMethod "$api/requests?status=in_progress&priority=high"
+Invoke-RestMethod "$api/activity?requestId=$($created.data.id)"
+Invoke-RestMethod "$api/integrations"
+```
+
+</div>
+
+عند استخدام منفذ بديل، اضبط `HUB_API_URL` في الطرفية التي تنفّذ أمثلة REST، مثل `http://127.0.0.1:43138/api`. هذا المتغير مخصص للأمثلة، بينما يحدد `PORT` منفذ الخادم.
+
+يعيد تحديث الطلب المحفوظ رمز `200` عند فشل الإشعار، وتظهر نتيجة التسليم في الحقل `integration`. هذا مثال مختصر للاستجابة.
+
+<div dir="ltr" align="left">
 
 ```json
 {
@@ -75,40 +127,78 @@ An update whose notification failed still returns `200`, with the outcome report
 }
 ```
 
-The full endpoint list is in [docs/architecture.md](docs/architecture.md#api).
+</div>
 
-## Five-minute demo
+[مرجع نقاط REST API](docs/architecture.md#api)
 
-1. **Problem** (30 s). Nobody can say what is outstanding, who owns it, or whether the customer was told.
-   Point out the high-priority sample request flagged "Open 3 days".
-2. **Create in the UI** (45 s). Choose *New request*, submit it empty to show validation, then complete it.
-3. **Create through the API** (30 s). The board picks it up within 15 seconds, or on reload.
+## اختبار القبول يدويًا
 
-   ```powershell
-   Invoke-RestMethod http://127.0.0.1:4000/api/requests -Method Post -ContentType application/json -Body '{"customerName":"Acme Ltd","title":"Cannot log in","description":"Reset email never arrives.","priority":"high","contactEmail":"it@acme.example"}'
-   ```
+استخدم طلبات تجربة فقط. عند تشغيل نسخة مستنسخة في مجلد مستقل، يكون مسار SQLite الافتراضي داخل تلك النسخة. لتعيين موقع آخر، اضبط `DATABASE_PATH` على ملف جديد ولا تغيّر أي قاعدة بيانات مستخدمة.
 
-4. **Assign it and move it to In Progress** (30 s). The message confirms the external system was notified.
-5. **Break the external system** (60 s). On *Integrations*, select *Reject (HTTP 503)*. Move the card to
-   *Waiting for Customer*: it moves, and a warning says the save succeeded but the notification did not.
-   Reload to show that the status persisted.
-6. **History** (30 s). *Integrations* shows the failure and its reason; *Activity Log* shows every step.
-7. **Tests** (30 s). Run `npm test`. The key case is "keeps the status change when the webhook fails".
-8. **Language** (15 s). Switch to العربية: the layout mirrors, and the data is untouched.
-9. **Close** (30 s). Show the commit history, then the trade-offs in
-   [docs/architecture.md](docs/architecture.md#trade-offs).
+1. **الإنشاء والتحقق.** أرسل نموذج «طلب جديد» فارغًا ثم ببريد غير صالح، وتحقق من ظهور أخطاء الحقول ومن عدم ظهور بطاقة للطلب المرفوض. املأ اسم العميل والعنوان والوصف والأولوية ووسيلة تواصل واحفظ. تحقق من ظهور البطاقة في «جديد». نفّذ أحد مثالَي REST API لتأكيد استقبال طلب آخر من خارج الواجهة.
+2. **الإسناد والتعديل.** غيّر العنوان أو الوصف والأولوية، وعيّن عضوًا في الفريق ثم عضوًا آخر. تأكد من ظهور المسؤول الجديد، وثبات توقيت الإنشاء، وتقدّم توقيت آخر تحديث. افحص القيم السابقة والجديدة في سجل النشاط.
+3. **الحالات والتصفية.** انقل بطاقة من «جديد» إلى «قيد التنفيذ»، ثم «بانتظار العميل»، ثم «مكتمل». استخدم فلتر الحالة وحده، ثم أضف فلتر الأولوية. اختر أولوية مخالفة لتختفي البطاقة، ثم امسح عوامل التصفية لتظهر مجددًا.
+4. **نجاح webhook.** اختر «قبول» في التكاملات وانقل الطلب إلى حالة مختلفة. تظهر نتيجة `delivered` و`HTTP 200` ورسالة تأكيد الحفظ والتسليم.
+5. **الفشل والمهلة.** اختر «رفض» وانقل الطلب إلى حالة مختلفة. يظهر `HTTP 503` وتظل الحالة الجديدة محفوظة. اختر «عدم الاستجابة» ونفّذ انتقالًا آخر. بعد مهلة `WEBHOOK_TIMEOUT_MS` يظهر سبب انتهاء الانتظار وتظل الحالة محفوظة. تحقّق من محاولة واحدة لكل انتقال ومن ظهور النتائج في صفحتَي النشاط والتكاملات.
+6. **ثبات البيانات.** سجّل معرّف الطلب وحالته، وأوقف الخادم وأعد تشغيله بالطريقة نفسها والمسار نفسه. أعد تحميل اللوحة، أو نفّذ `GET /api/requests/:id` بعد استبدال `:id` بالمعرّف. طابق الحالة والتوقيتات والسجل. تعود المحاكاة إلى `success` عند بدء الخادم.
+7. **اللغة والاتجاه.** بدّل من الإنجليزية إلى العربية ثم أعد تحميل الصفحة. تأكّد من استمرار العربية وانعكاس تخطيط الواجهة. ارجع إلى الإنجليزية وقارن الطلب وسجل النشاط والتكاملات قبل التبديل وبعده.
 
-## Known limitations
+[قائمة القبول والنتائج الفعلية](docs/testing-guide.md)
 
-- Each notification is attempted once. Failed and pending ones are visible but are not re-sent.
-- No authentication, so history records what changed but not who changed it.
-- Concurrent edits to the same field: the last save wins.
-- Raw delivery errors and team roles appear in English in both languages.
-- Activity and Integrations show the latest 200 entries, without paging.
-- The automated tests cover the API and delivery logic; the UI was verified by hand in a browser.
+## عرض تجريبي في نحو خمس دقائق
 
-## Documentation
+| الوقت | الخطوة |
+| ---: | ---: |
+| 30 ثانية | اشرح مشكلة تشتت الطلبات وغموض المسؤولية. أشر إلى نموذج ذي أولوية مرتفعة مضى على فتحه ثلاثة أيام. |
+| 45 ثانية | افتح «طلب جديد»، وأرسل النموذج فارغًا لإظهار رسائل التحقق، ثم املأه واحفظه. |
+| 30 ثانية | أنشئ طلبًا من REST API باستخدام مثال PowerShell أو cURL أعلاه. يظهر على اللوحة عند التحديث الدوري كل 15 ثانية في الصفحة النشطة أو عند إعادة تحميلها. |
+| 30 ثانية | عيّن مسؤولًا للطلب وانقله إلى «قيد التنفيذ». اعرض رسالة نجاح الإشعار الخارجي. |
+| 60 ثانية | من «التكاملات»، اختر «رفض» لتعيد المحاكاة `HTTP 503`. انقل البطاقة إلى «بانتظار العميل»، واعرض رسالة حفظ الطلب وفشل الإشعار. أعد التحميل لإظهار ثبات الحالة. |
+| 30 ثانية | اعرض سبب الفشل في «التكاملات» وتتابع الإجراءات في «سجل النشاط». |
+| 30 ثانية | شغّل `npm test` وأشر إلى الاختبار `keeps the status change when the webhook fails`. |
+| 15 ثانية | بدّل اللغة وأظهر انعكاس اتجاه الواجهة وبقاء بيانات الطلب. |
+| 30 ثانية | اعرض سجل الالتزامات واختم بالمفاضلات الهندسية. |
 
-- [Discovery](docs/discovery.md): requirements, assumptions, open questions, acceptance criteria
-- [Architecture](docs/architecture.md): data model, transaction boundaries, failure handling, limitations
-- [AI engineering](docs/ai-engineering.md): how AI was used and what was checked
+[المفاضلات الهندسية](docs/architecture.md#trade-offs)
+
+## استكشاف مشكلات التشغيل
+
+| العرض | ما يجب فحصه |
+| ---: | ---: |
+| `EBADENGINE` أو تعذّر استيراد `node:sqlite` | تحقّق من `node --version` و`npm --version` وشغّل `npm ci` من جذر المشروع بعد اختيار إصدار مدعوم. قد يظهر تحذير واجهة SQLite التجريبية على Node.js 22.13.0 مع نجاح التشغيل. |
+| `EADDRINUSE` أو رفض بدء Vite | أوقف النسخة الأخرى من المشروع إن كانت تشغل `4000` أو `5173`. منفذ Vite مضبوط على `5173` مع `strictPort`. إن خصصت `PORT` في `.env` فأعد تشغيل التطوير ليستخدم Vite المنفذ الجديد في الوكيل. |
+| الواجهة تعمل وطلبات `/api` تفشل | تحقّق من رسائل بدء Express وافتح `http://127.0.0.1:4000/api/team-members`، مع تعديل المنفذ إذا خصصته. |
+| `npm start` يعجز عن إيجاد الملفات أو يعرض API فقط | شغّل `npm run build` أولًا لبناء `server/dist` و`client/dist`، ثم أعد تشغيل الخادم. |
+| خطأ في فتح ملف SQLite أو غياب البيانات النموذجية | تحقّق من صلاحية الكتابة في المجلد، ومن مسار `DATABASE_PATH` الفعلي ومن قيمة `SEED_DEMO_DATA`. تضاف العينات إلى قاعدة خالية من الطلبات. |
+| تغيّرت الحالة وظهر فشل التكامل | راجع `WEBHOOK_URL` ووضع المحاكاة وسبب الخطأ في «التكاملات». افحص سجل الطلب لتأكيد الحفظ قبل متابعة النظام المستقبل. |
+
+لتشغيل التطوير على منفذَين بديلَين، أضف `PORT=43138` إلى ملف `.env` في جذر **نسخة العمل**، ثم شغّل الأمرين التاليين في طرفيتين وافتح `http://localhost:43139`. يبقى عنوان REST المباشر `http://127.0.0.1:43138/api`.
+
+<div dir="ltr" align="left">
+
+```bash
+npm run dev -w server
+npm run dev -w client -- --port 43139
+```
+
+</div>
+
+## حدود الاستخدام الحالية
+
+- يجري التطبيق محاولة إرسال واحدة لكل إشعار. تظهر الأحداث الفاشلة والمعلّقة في التكاملات وتبقى إعادة الإرسال خارج نطاق الإصدار.
+- سجل النشاط يبيّن التغيير. تسجيل هوية من أجراه يحتاج إلى مصادقة.
+- عند تعديل الحقل نفسه بالتزامن، تسري قيمة آخر حفظ.
+- تظهر الأسباب التقنية الخام للتسليم والأدوار الوظيفية بالإنجليزية في اللغتين.
+- تعرض صفحتا النشاط والتكاملات أحدث 200 عنصر، من دون تنقّل بين صفحات النتائج.
+- تغطي الاختبارات الآلية واجهة API ومنطق التسليم. تحقّق المراجعون من الواجهة يدويًا في المتصفح.
+
+## وثائق المشروع
+
+- [تحليل المشكلة والمتطلبات](docs/discovery.md)
+- [البنية والبيانات وحدود المعاملات](docs/architecture.md)
+- [سجل هندسة الذكاء الاصطناعي والتحقق](docs/ai-engineering.md)
+- [تقييم الحل والامتثال للتقييم](docs/solution-assessment.md)
+- [دليل الاختبار والقبول](docs/testing-guide.md)
+- [خارطة طريق التطوير المستقبلية](docs/future-roadmap.md)
+
+</div>
