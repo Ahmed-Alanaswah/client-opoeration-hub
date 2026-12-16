@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+
+@layer base {
+  body {
+    @apply bg-slate-100 text-slate-900 antialiased;
+  }
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-teal-700;
+  }
+}
+
+@layer components {
+  .control {
+    @apply w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm disabled:bg-slate-100 disabled:text-slate-500 aria-invalid:border-red-600;
+  }
+  .btn {
+    @apply rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply rounded-md bg-teal-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-900 disabled:opacity-60;
+  }
+}
