@@ -59,6 +59,8 @@ export const en = {
     saved: '{{ref}} saved.',
     savedDelivered: '{{ref}} saved. External system notified.',
     savedFailed: '{{ref}} saved, but the external system was not notified.',
+    savedUnknown:
+      '{{ref}} saved, but the result of notifying the external system was not recorded. It may have been notified.',
     notSaved: '{{ref}} not saved.',
     simulationNotChanged: 'Simulation not changed.',
   },

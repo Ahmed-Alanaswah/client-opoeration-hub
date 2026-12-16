@@ -5,7 +5,7 @@ import { api, PRIORITIES, STATUSES, type ClientRequest, type Status, type TeamMe
 import { overdueDays, requestRef, useFormatDateTime } from './format';
 import { useUpdateRequest } from './hooks';
 import { RequestDialog } from './RequestDialog';
-import { FilterSelect, PriorityBadge, QueryState } from './ui';
+import { AssigneeOptions, FilterSelect, PriorityBadge, QueryError, QueryState } from './ui';
 
 export function Board() {
   const { t } = useTranslation();
@@ -49,6 +49,8 @@ export function Board() {
         </button>
       </div>
 
+      {/* When both fail, one message is enough. */}
+      {!requests.error && <QueryError query={team} />}
       <QueryState query={requests}>
         {(data) => (
           <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -108,8 +110,6 @@ function RequestCard({
   const update = useUpdateRequest(request.id);
   const pending = update.isPending ? update.variables : undefined;
   const overdue = overdueDays(request);
-  // Until the team list loads, the current owner must still be shown.
-  const members = team.length ? team : request.assignee ? [request.assignee] : [];
   const assigneeId = pending?.assigneeId !== undefined ? pending.assigneeId : request.assignee?.id;
 
   return (
@@ -159,12 +159,7 @@ function RequestCard({
             disabled={update.isPending}
             onChange={(e) => update.mutate({ assigneeId: e.target.value ? Number(e.target.value) : null })}
           >
-            <option value="">{t('common.unassigned')}</option>
-            {members.map((member) => (
-              <option key={member.id} value={member.id}>
-                {member.name}
-              </option>
-            ))}
+            <AssigneeOptions team={team} current={request.assignee} />
           </select>
         </label>
       </div>

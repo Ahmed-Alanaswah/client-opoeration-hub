@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, errorCode, INTEGRATION_STATUSES, SIMULATION_MODES, type IntegrationStatus } from './api';
 import { requestRef, useFormatDateTime } from './format';
 import { useNotify } from './hooks';
-import { Change, FilterSelect, QueryState, Technical } from './ui';
+import { Change, FilterSelect, QueryError, QueryState, Technical } from './ui';
 
 const STYLES: Record<IntegrationStatus, string> = {
   pending: 'bg-amber-100 text-amber-900',
@@ -30,6 +30,7 @@ function SimulationControl() {
       <p className="mb-3 text-sm text-slate-600">
         {t('simulation.hint')}
       </p>
+      {!simulation.data && <QueryError query={simulation} />}
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         {SIMULATION_MODES.map((key) => (
           <label key={key} className="flex items-center gap-2">
@@ -77,11 +78,11 @@ export function IntegrationsView() {
         {(data) => (
           <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
             {data.length ? (
-              <table className="w-full min-w-3xl text-start text-sm">
+              <table className="w-full min-w-3xl text-sm">
                 <thead className="border-b border-slate-200 text-slate-600">
                   <tr>
                     {(['outcome', 'request', 'statusChange', 'lastAttempt', 'details'] as const).map((heading) => (
-                      <th key={heading} scope="col" className="px-4 py-2.5 font-medium">
+                      <th key={heading} scope="col" className="px-4 py-2.5 text-start font-medium">
                         {t(`integrations.${heading}`)}
                       </th>
                     ))}

@@ -18,7 +18,7 @@ import {
 import { requestRef } from './format';
 import { useNotify, useUpdateRequest } from './hooks';
 import type { en } from './i18n/en';
-import { QueryState } from './ui';
+import { AssigneeOptions, QueryState } from './ui';
 
 type MessageKey = keyof typeof en.validation;
 const message = (key: MessageKey) => key;
@@ -30,14 +30,14 @@ const required = (field: keyof typeof MAX_LENGTH) =>
 
 /**
  * Immediate feedback only; server/src/validation.ts is the authority. Messages are translation
- * keys, resolved on render so that visible errors follow a language change.
+ * keys, resolved on render.
  */
 const formSchema = z
   .object({
     customerName: required('customerName'),
     title: required('title'),
     description: required('description'),
-    contactEmail: z.string().trim().pipe(z.union([z.literal(''), z.email()], message('email'))),
+    contactEmail: z.string().trim().pipe(z.union([z.literal(''), z.email(message('email'))])),
     contactPhone: z
       .string()
       .trim()
@@ -180,12 +180,7 @@ export function RequestDialog({
             {label(
               'assigneeId',
               <select {...field('assigneeId')}>
-                <option value="">{t('common.unassigned')}</option>
-                {team.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}, {member.role}
-                  </option>
-                ))}
+                <AssigneeOptions team={team} current={request?.assignee} showRole />
               </select>,
             )}
             {request &&

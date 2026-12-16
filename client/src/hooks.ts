@@ -32,7 +32,10 @@ export function useUpdateRequest(id: number) {
       if (!integration) notify({ tone: 'success', message: 'saved', ref });
       else if (integration.status === 'delivered')
         notify({ tone: 'success', message: 'savedDelivered', ref });
-      else notify({ tone: 'warning', message: 'savedFailed', ref, detail: integration.error });
+      else if (integration.status === 'failed')
+        notify({ tone: 'warning', message: 'savedFailed', ref, detail: integration.error });
+      // Still pending: an attempt was made but its outcome is unknown, so do not call it a failure.
+      else notify({ tone: 'warning', message: 'savedUnknown', ref });
     },
     onError: (error) => notify({ tone: 'error', message: 'notSaved', ref, error: errorCode(error) }),
     onSettled: () => queryClient.invalidateQueries(),

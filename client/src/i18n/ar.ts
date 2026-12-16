@@ -67,6 +67,7 @@ export const ar: Translation = {
     saved: 'حُفظ الطلب {{ref}}.',
     savedDelivered: 'حُفظ الطلب {{ref}} وأُبلغ النظام الخارجي.',
     savedFailed: 'حُفظ الطلب {{ref}}، لكن لم يُبلَّغ النظام الخارجي.',
+    savedUnknown: 'حُفظ الطلب {{ref}}، لكن لم تُسجَّل نتيجة إبلاغ النظام الخارجي. ربما وصله الإشعار.',
     notSaved: 'لم يُحفظ الطلب {{ref}}.',
     simulationNotChanged: 'لم يتغير وضع المحاكاة.',
   },
