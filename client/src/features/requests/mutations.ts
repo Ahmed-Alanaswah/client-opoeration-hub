@@ -1,21 +1,21 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext } from 'react';
-import { api, errorCode, type ErrorCode, type RequestInput } from './api';
-import { requestRef } from './format';
-import type { en } from './i18n/en';
+import { api } from '../../api/client';
+import type { RequestInput } from '../../api/contracts';
+import { errorCode } from '../../api/errors';
+import { useNotify } from '../../components/notifications/notice';
+import { requestRef } from '../../lib/format';
 
-/** Holds keys rather than text, so a visible notice follows a language change. */
-export interface Notice {
-  tone: 'success' | 'warning' | 'error';
-  message: keyof typeof en.notice;
-  ref?: string;
-  error?: ErrorCode;
-  /** Raw technical reason, shown untranslated. */
-  detail?: string | null;
+export function useCreateRequest() {
+  const queryClient = useQueryClient();
+  const notify = useNotify();
+  return useMutation({
+    mutationFn: api.createRequest,
+    onSuccess: ({ data }) => {
+      notify({ tone: 'success', message: 'created', ref: requestRef(data.id) });
+      return queryClient.invalidateQueries();
+    },
+  });
 }
-
-export const NoticeContext = createContext<(notice: Notice) => void>(() => {});
-export const useNotify = () => useContext(NoticeContext);
 
 /**
  * Updates a request and reports both outcomes separately: whether the change was saved, and
