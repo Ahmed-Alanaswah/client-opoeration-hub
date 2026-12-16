@@ -216,7 +216,7 @@ React SPA (client/) --/api--> Express API (server/) --> SQLite file
 <div dir="ltr" align="left">
 
 ```bash
-git clone --branch codex/operations-automation-v2-audit https://github.com/Ahmed-Alanaswah/client-opoeration-hub.git
+git clone https://github.com/Ahmed-Alanaswah/client-opoeration-hub.git
 cd client-opoeration-hub
 npm ci
 npm run dev
