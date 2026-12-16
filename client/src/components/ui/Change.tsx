@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 export function Change({ from, to }: { from: string; to: string }) {
   const { t } = useTranslation();
   return (
-    <span>
+    <span className="relative">
       <bdi className="text-muted">{from}</bdi>
       <Icon name="arrow-right" className="mx-1.5 inline size-3.5 text-muted" />
       <span className="sr-only">{t('common.changedTo')}</span>
