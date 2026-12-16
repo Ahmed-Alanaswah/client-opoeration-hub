@@ -15,14 +15,19 @@ const PATHS = {
   clock: `${CIRCLE}M12 7.5V12l3 2`,
   close: 'M6 6l12 12M18 6 6 18',
   dashboard: 'M4 4h7v8H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 14h7v6H4z',
+  enter: 'M19 6v5a3 3 0 0 1-3 3H5M9 10l-4 4 4 4',
   equal: 'M6 9.5h12M6 14.5h12',
   filter: 'M4 5h16l-6 8v6l-4-2v-4z',
   flag: 'M6 21V4h11l-2.5 4L17 12H6',
+  grip: 'M9 6v.1M15 6v.1M9 12v.1M15 12v.1M9 18v.1M15 18v.1',
   high: 'm6 12 6-6 6 6M6 18l6-6 6 6',
   history: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 8.5M4.5 4v4.5H9M12 8v4l2.5 1.5',
   inbox: 'm4 13 3-8h10l3 8v6H4zM4 13h5l1 2.5h4l1-2.5h5',
   info: `${CIRCLE}M12 11v5M12 8v.1`,
+  language: `${CIRCLE}M3.5 12h17M12 3.5c3 2.5 3.5 5.5 3.5 8.5s-.5 6-3.5 8.5c-3-2.5-3.5-5.5-3.5-8.5s.5-6 3.5-8.5z`,
   menu: 'M4 7h16M4 12h16M4 17h16',
+  monitor: 'M4 5h16v11H4zM9 20h6M12 16v4',
+  moon: 'M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z',
   pause: `${CIRCLE}M10 9v6M14 9v6`,
   pencil: 'm4 20 1-4L16 5l3 3L8 19z',
   play: `${CIRCLE}M10.2 8.6l5.2 3.4-5.2 3.4z`,
@@ -30,8 +35,10 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   pulse: 'M3 12h4l3-8 4 16 3-8h4',
   refresh: 'M19.5 12a7.5 7.5 0 1 1-2.2-5.3l2.2 1.8M19.5 4v4.5H15',
+  search: 'M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5 20 20',
   send: 'M20 4 3.5 11l6.5 3 3 6.5zM20 4 10 14',
   skip: 'm6 6 8 6-8 6zM18 6v12',
+  sun: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M18.4 5.6l-1.1 1.1M6.7 17.3l-1.1 1.1',
   trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0',
   'user-plus': 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 20a7 7 0 0 1 14 0M19 8v6M16 11h6',
@@ -41,7 +48,7 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 /** Icons that point along the reading direction are mirrored in Arabic. */
-const DIRECTIONAL: IconName[] = ['arrow-right', 'play', 'send', 'skip'];
+const DIRECTIONAL: IconName[] = ['arrow-right', 'enter', 'play', 'send', 'skip'];
 
 /** Decorative: the text beside it, or the label of its button, carries the meaning. */
 export function Icon({ name, className = 'size-4' }: { name: IconName; className?: string }) {

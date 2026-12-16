@@ -59,7 +59,7 @@ export function SlaPage() {
             <ul className="space-y-3.5 text-sm">
               {RULES.map(({ key, icon }) => (
                 <li key={key} className="flex gap-3">
-                  <Icon name={icon} className="mt-0.5 size-4.5 text-brand-600" />
+                  <Icon name={icon} className="mt-0.5 size-4.5 text-accent-solid" />
                   {t(`sla.rules.${key}`)}
                 </li>
               ))}

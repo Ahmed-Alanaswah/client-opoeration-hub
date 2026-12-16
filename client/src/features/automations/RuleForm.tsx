@@ -162,9 +162,9 @@ export function RuleForm({
         <section
           aria-labelledby="rule-preview"
           aria-live="polite"
-          className="mt-6 rounded-control border border-brand-200 bg-brand-50 p-4"
+          className="mt-6 rounded-control border border-accent-line bg-accent-soft p-4"
         >
-          <h3 id="rule-preview" className="mb-2.5 text-sm font-semibold text-brand-700">
+          <h3 id="rule-preview" className="mb-2.5 text-sm font-semibold text-accent-ink">
             {t('automations.preview')}
           </h3>
           <RuleSummary rule={toRuleInput(values)} team={team} />
@@ -205,10 +205,10 @@ function Step({
   return (
     <section className="relative flex gap-3.5">
       <div aria-hidden className="flex flex-col items-center">
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-semibold text-white tabular-nums">
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-white tabular-nums">
           {number}
         </span>
-        {!last && <span className="w-px flex-1 bg-brand-200" />}
+        {!last && <span className="w-px flex-1 bg-accent-line" />}
       </div>
       <div className={`min-w-0 flex-1 ${last ? '' : 'pb-6'}`}>
         <h3 className="mb-2.5 pt-0.5 text-sm">

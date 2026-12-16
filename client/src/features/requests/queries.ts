@@ -6,6 +6,8 @@ export const REQUEST_FILTERS = ['status', 'priority', 'sla', 'assignee'] as cons
 /** An empty string means "any". */
 export type RequestFilterValues = Record<(typeof REQUEST_FILTERS)[number], string>;
 
+export const ALL_REQUESTS: RequestFilterValues = { status: '', priority: '', sla: '', assignee: '' };
+
 /** Returns the server's time with the list, so deadlines do not depend on this device's clock. */
 export const useRequests = (filters: RequestFilterValues) =>
   useQuery({

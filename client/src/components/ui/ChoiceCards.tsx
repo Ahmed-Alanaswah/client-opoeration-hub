@@ -28,12 +28,12 @@ export function ChoiceCards<T extends string>({
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex cursor-pointer items-center gap-2.5 rounded-control border border-line bg-surface px-3 py-2.5 text-sm transition duration-150 hover:border-control has-checked:border-brand-600 has-checked:bg-brand-50 has-checked:font-medium has-checked:text-brand-700 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600 has-disabled:cursor-default has-disabled:opacity-55"
+            className="flex cursor-pointer items-center gap-2.5 rounded-control border border-line bg-surface px-3 py-2.5 text-sm transition duration-150 hover:border-control has-checked:border-accent-solid has-checked:bg-accent-soft has-checked:font-medium has-checked:text-accent-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-solid has-disabled:cursor-default has-disabled:opacity-55"
           >
             <input
               type="radio"
               name={name}
-              className="size-4 shrink-0 accent-brand-600 outline-none"
+              className="size-4 shrink-0 accent-accent-solid outline-none"
               checked={value === option.value}
               onChange={() => onChange(option.value)}
             />

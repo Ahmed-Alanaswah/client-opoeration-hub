@@ -1,21 +1,17 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ClientRequest } from '../api/contracts';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { QueryError } from '../components/ui/QueryError';
 import { QueryState } from '../components/ui/QueryState';
 import { CardSkeleton } from '../components/ui/Skeleton';
-import { useRouteFilters } from '../hooks/useCurrentRoute';
 import { KanbanBoard } from '../features/requests/KanbanBoard';
 import { REQUEST_FILTERS, useRequests, useTeamMembers } from '../features/requests/queries';
-import { RequestDialog } from '../features/requests/RequestDialog';
 import { RequestFilters } from '../features/requests/RequestFilters';
+import { openOverlay, useRouteFilters } from '../hooks/useCurrentRoute';
 
 export function BoardPage() {
   const { t } = useTranslation();
   const [filters, setFilters] = useRouteFilters('board', REQUEST_FILTERS);
-  const [editing, setEditing] = useState<ClientRequest | 'new' | null>(null);
   const requests = useRequests(filters);
   const teamMembers = useTeamMembers();
   const team = teamMembers.data ?? [];
@@ -23,7 +19,7 @@ export function BoardPage() {
   return (
     <>
       <PageHeader title={t('board.title')} subtitle={t('board.subtitle')}>
-        <Button variant="primary" icon="plus" onClick={() => setEditing('new')}>
+        <Button variant="primary" icon="plus" onClick={() => openOverlay('request', 'new')}>
           {t('board.newRequest')}
         </Button>
       </PageHeader>
@@ -41,19 +37,9 @@ export function BoardPage() {
             team={team}
             now={serverTime}
             filtered={Object.values(filters).some(Boolean)}
-            onOpen={setEditing}
           />
         )}
       </QueryState>
-
-      {editing && (
-        <RequestDialog
-          key={editing === 'new' ? 'new' : editing.id}
-          request={editing === 'new' ? null : editing}
-          team={team}
-          onClose={() => setEditing(null)}
-        />
-      )}
     </>
   );
 }

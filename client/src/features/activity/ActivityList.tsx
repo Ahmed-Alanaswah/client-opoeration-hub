@@ -4,7 +4,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
 import { SOFT_TONE } from '../../components/ui/tones';
 import { useFormatDateTime } from '../../hooks/useFormatDateTime';
-import { requestRef } from '../../lib/format';
+import { RequestLink } from '../requests/RequestLink';
 import { ActivityDetails } from './ActivityDetails';
 import { ACTIVITY_STYLES } from './activityStyles';
 
@@ -43,8 +43,8 @@ export function ActivityList({
                 </time>
               </div>
               {showRequest && (
-                <p className="wrap-anywhere text-muted">
-                  <bdi>{requestRef(entry.requestId)}</bdi> · <bdi>{entry.requestTitle}</bdi>
+                <p className="text-muted">
+                  <RequestLink id={entry.requestId} title={entry.requestTitle} />
                 </p>
               )}
               <div className="mt-0.5 wrap-anywhere">

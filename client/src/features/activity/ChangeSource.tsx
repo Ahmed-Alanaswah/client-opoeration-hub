@@ -27,7 +27,7 @@ export function ChangeSource({ details }: { details: Record<string, unknown> }) 
       {decision && (
         <div className="mt-2 rounded-control border border-line bg-canvas px-3 py-2.5">
           <p className="flex items-start gap-1.5">
-            <Icon name="balance" className="mt-0.5 size-4 text-brand-600" />
+            <Icon name="balance" className="mt-0.5 size-4 text-accent-solid" />
             {t('activity.decision', { active: decision.activeRequests })}
           </p>
           <ul className="mt-2 flex flex-wrap gap-1.5">

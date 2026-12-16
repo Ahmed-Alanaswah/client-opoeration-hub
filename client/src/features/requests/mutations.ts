@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import type { RequestInput } from '../../api/contracts';
 import { errorCode } from '../../api/errors';
@@ -17,18 +17,25 @@ export function useCreateRequest() {
   });
 }
 
+interface RequestUpdate {
+  id: number;
+  patch: Partial<RequestInput>;
+}
+const UPDATE_REQUEST = ['update-request'];
+
 /**
  * Updates a request and reports both outcomes separately: whether the change was saved, and
  * whether the external system was told. Callbacks live here rather than on `mutate` because a
  * status change moves the card to another column, which unmounts the component that started it.
  */
-export function useUpdateRequest(id: number) {
+export function useUpdateRequest() {
   const queryClient = useQueryClient();
   const notify = useNotify();
-  const ref = requestRef(id);
   return useMutation({
-    mutationFn: (patch: Partial<RequestInput>) => api.updateRequest(id, patch),
-    onSuccess: ({ integration }) => {
+    mutationKey: UPDATE_REQUEST,
+    mutationFn: ({ id, patch }: RequestUpdate) => api.updateRequest(id, patch),
+    onSuccess: ({ integration }, { id }) => {
+      const ref = requestRef(id);
       if (!integration) notify({ tone: 'success', message: 'saved', ref });
       else if (integration.status === 'delivered')
         notify({ tone: 'success', message: 'savedDelivered', ref });
@@ -37,9 +44,19 @@ export function useUpdateRequest(id: number) {
       // Still pending: an attempt was made but its outcome is unknown, so do not call it a failure.
       else notify({ tone: 'warning', message: 'savedUnknown', ref });
     },
-    onError: (error) => notify({ tone: 'error', message: 'notSaved', ref, error: errorCode(error) }),
+    onError: (error, { id }) =>
+      notify({ tone: 'error', message: 'notSaved', ref: requestRef(id), error: errorCode(error) }),
     onSettled: () => queryClient.invalidateQueries(),
   });
+}
+
+/** Changes on their way to the server, by request, so that every view can already show them. */
+export function usePendingUpdates(): Map<number, Partial<RequestInput>> {
+  const updates = useMutationState({
+    filters: { mutationKey: UPDATE_REQUEST, status: 'pending' },
+    select: (mutation) => mutation.state.variables as RequestUpdate,
+  });
+  return new Map(updates.map(({ id, patch }) => [id, patch]));
 }
 
 /** Assigns the member with the lightest workload. The activity log explains the choice. */

@@ -53,8 +53,8 @@ export const api = {
   teamMembers: () => getData<TeamMember[]>('/team-members'),
   activity: (requestId?: number) =>
     getData<ActivityEntry[]>(`/activity${requestId ? `?requestId=${requestId}` : ''}`),
-  integrations: (status: string) =>
-    getData<IntegrationEvent[]>(`/integrations?${search({ status })}`),
+  integrations: (status: string, limit = '') =>
+    getData<IntegrationEvent[]>(`/integrations?${search({ status, limit })}`),
   deliveryAttempts: (id: number) => getData<DeliveryAttempt[]>(`/integrations/${id}/attempts`),
   retryDelivery: (id: number) => call<{ data: IntegrationEvent }>('POST', `/integrations/${id}/retry`),
   simulation: () => getData<{ mode: SimulationMode }>('/simulation'),

@@ -4,10 +4,10 @@ import { Icon, type IconName } from './Icon';
 const BASE =
   'inline-flex shrink-0 items-center justify-center gap-2 rounded-control text-sm font-medium transition duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-55';
 const VARIANTS = {
-  primary: 'bg-brand-600 text-white shadow-card hover:bg-brand-700',
+  primary: 'bg-primary text-white shadow-card hover:bg-primary-hover',
   secondary: 'border border-line bg-surface text-ink shadow-card hover:border-control hover:bg-canvas',
   ghost: 'text-muted hover:bg-sunken hover:text-ink',
-  danger: 'bg-danger-solid text-white shadow-card hover:bg-danger-ink',
+  danger: 'bg-danger-fill text-white shadow-card hover:brightness-90',
 };
 const SIZES = { sm: 'min-h-8 px-2.5 py-1', md: 'min-h-9 px-3.5 py-1.5' };
 
@@ -91,7 +91,7 @@ function Tooltip({ text }: { text: string }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute end-0 top-full z-20 mt-1 w-max max-w-48 rounded-md bg-ink px-2 py-1 text-xs text-white opacity-0 shadow-raised transition-opacity delay-0 duration-150 group-hover/tip:opacity-100 group-hover/tip:delay-300 group-has-[:focus-visible]/tip:opacity-100"
+      className="pointer-events-none absolute end-0 top-full z-20 mt-1 w-max max-w-48 rounded-md bg-ink px-2 py-1 text-xs text-surface opacity-0 shadow-raised transition-opacity delay-0 duration-150 group-hover/tip:opacity-100 group-hover/tip:delay-300 group-has-[:focus-visible]/tip:opacity-100"
     >
       {text}
     </span>

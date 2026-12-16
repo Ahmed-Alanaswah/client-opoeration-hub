@@ -36,7 +36,7 @@ export function MetricTile({
         {note}
         <Icon
           name="arrow-right"
-          className="size-4 text-brand-600 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="size-4 text-accent-solid opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
         />
       </span>
     </a>

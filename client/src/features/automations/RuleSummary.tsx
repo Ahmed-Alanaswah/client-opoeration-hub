@@ -41,9 +41,9 @@ export function RuleSummary({ rule, team }: { rule: AutomationRuleInput; team: T
         {steps.map(({ label, icon, text }, index) => (
           <li key={label} className="flex items-center gap-2">
             <div className="flex h-full min-w-0 flex-1 gap-2.5 rounded-control border border-line bg-surface px-3 py-2.5 text-sm">
-              <Icon name={icon} className="mt-0.5 size-4.5 text-brand-600" />
+              <Icon name={icon} className="mt-0.5 size-4.5 text-accent-solid" />
               <p className="min-w-0">
-                <span className="block text-xs font-semibold text-brand-700">{label}</span>
+                <span className="block text-xs font-semibold text-accent-ink">{label}</span>
                 {text}
               </p>
             </div>

@@ -42,7 +42,7 @@ export function RequestForm({
   // Read during render: react-hook-form only tracks form state that is subscribed to.
   const { errors, dirtyFields, isDirty } = form.formState;
 
-  const update = useUpdateRequest(request?.id ?? 0);
+  const update = useUpdateRequest();
   const create = useCreateRequest();
   const saving = update.isPending || create.isPending;
   const error = update.error ?? create.error;
@@ -53,7 +53,7 @@ export function RequestForm({
       if (request) {
         // Send only what this user changed, so a colleague's edits to other fields survive.
         const changed = Object.entries(input).filter(([key]) => dirtyFields[key as keyof RequestFormValues]);
-        await update.mutateAsync(Object.fromEntries(changed));
+        await update.mutateAsync({ id: request.id, patch: Object.fromEntries(changed) });
       } else {
         const { status: _, ...body } = input;
         await create.mutateAsync(body);
@@ -79,7 +79,7 @@ export function RequestForm({
       <div className="flex-1 space-y-6 p-5 sm:p-6">
         <Group title={t('form.sections.request')}>
           <FormField name="customerName" error={errors.customerName?.message} wide>
-            <Input dir="auto" {...control('customerName')} data-autofocus />
+            <Input dir="auto" {...control('customerName')} autoFocus data-autofocus />
           </FormField>
           <FormField name="title" error={errors.title?.message} wide>
             <Input dir="auto" {...control('title')} />
@@ -138,7 +138,7 @@ export function RequestForm({
 function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-3 text-sm font-semibold text-brand-700">{title}</legend>
+      <legend className="mb-3 text-sm font-semibold text-accent-ink">{title}</legend>
       {hint && <p className="-mt-2 mb-3 text-sm text-muted">{hint}</p>}
       <div className="grid gap-4 sm:grid-cols-2">{children}</div>
     </fieldset>

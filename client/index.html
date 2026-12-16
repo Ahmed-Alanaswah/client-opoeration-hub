@@ -3,8 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#122f33" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Applied before the first paint, so a chosen theme does not flash. See src/lib/theme.ts.
+      try {
+        const theme = localStorage.getItem('hub.theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     <title>Client Operations Hub</title>
   </head>
   <body>

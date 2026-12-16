@@ -1,27 +1,33 @@
-import type { ComponentType } from 'react';
-import { useCurrentRoute, type Route } from '../hooks/useCurrentRoute';
-import { ActivityPage } from '../pages/ActivityPage';
-import { AutomationsPage } from '../pages/AutomationsPage';
-import { BoardPage } from '../pages/BoardPage';
-import { DashboardPage } from '../pages/DashboardPage';
-import { IntegrationsPage } from '../pages/IntegrationsPage';
-import { SlaPage } from '../pages/SlaPage';
-
-const PAGES: Record<Route, ComponentType> = {
-  dashboard: DashboardPage,
-  board: BoardPage,
-  automations: AutomationsPage,
-  sla: SlaPage,
-  activity: ActivityPage,
-  integrations: IntegrationsPage,
-};
+import { useIsFetching, useQueryClient } from '@tanstack/react-query';
+import { Suspense, useEffect } from 'react';
+import { LoadBoundary } from '../components/ui/LoadBoundary';
+import { PageSkeleton } from '../components/ui/Skeleton';
+import { useCurrentRoute } from '../hooks/useCurrentRoute';
+import { preloadLazyComponents } from '../lib/lazyComponent';
+import { PAGES } from '../pages';
 
 export function AppRoutes() {
   const route = useCurrentRoute();
   const Page = PAGES[route];
   return (
-    <div key={route} className="animate-fade">
-      <Page />
-    </div>
+    <LoadBoundary key={route}>
+      <Suspense fallback={<PageSkeleton />}>
+        <div className="animate-fade">
+          <Page />
+        </div>
+        <PreloadRest />
+      </Suspense>
+    </LoadBoundary>
   );
+}
+
+/** Waits until the page it stands beside has its data, so that the first view never competes with it. */
+function PreloadRest() {
+  const queryClient = useQueryClient();
+  const fetching = useIsFetching();
+  useEffect(() => {
+    // Read again here: the page has only just started its requests when this first runs.
+    if (!queryClient.isFetching()) preloadLazyComponents();
+  }, [queryClient, fetching]);
+  return null;
 }

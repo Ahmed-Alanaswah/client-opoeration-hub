@@ -11,7 +11,7 @@ import { QueryState } from '../../components/ui/QueryState';
 import { Technical } from '../../components/ui/Technical';
 import type { Tone } from '../../components/ui/tones';
 import { useFormatDateTime } from '../../hooks/useFormatDateTime';
-import { requestRef } from '../../lib/format';
+import { RequestLink } from '../requests/RequestLink';
 import { useAutomationExecutions } from './queries';
 
 const RESULT_STYLES: Record<ExecutionResult, { tone: Tone; icon: IconName }> = {
@@ -81,9 +81,8 @@ export function ExecutionHistory({ rules }: { rules: AutomationRule[] }) {
                     <p className="text-muted">{t(`automations.trigger.${execution.trigger}`)}</p>
                   </td>
                   <td className={CELL}>{t(`automations.action.${execution.action}`)}</td>
-                  <td className={`wrap-anywhere ${CELL}`}>
-                    <bdi className="text-muted">{requestRef(execution.requestId)}</bdi>{' '}
-                    <bdi>{execution.requestTitle}</bdi>
+                  <td className={CELL}>
+                    <RequestLink id={execution.requestId} title={execution.requestTitle} />
                   </td>
                   <td className={`whitespace-nowrap text-muted tabular-nums ${CELL}`}>
                     {formatDateTime(execution.executedAt)}

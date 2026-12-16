@@ -6,7 +6,7 @@ import { Icon } from '../../components/ui/Icon';
 import { SOFT_TONE } from '../../components/ui/tones';
 import { routeHref } from '../../hooks/useCurrentRoute';
 import { useFormatDateTime } from '../../hooks/useFormatDateTime';
-import { requestRef } from '../../lib/format';
+import { RequestLink } from '../requests/RequestLink';
 
 export function AlertList({ alerts }: { alerts: Alert[] }) {
   const { t } = useTranslation();
@@ -33,12 +33,10 @@ export function AlertList({ alerts }: { alerts: Alert[] }) {
             <Icon name="bell" />
           </span>
           <div className="min-w-0">
-            <p className="font-medium wrap-anywhere">
-              <bdi>{alert.requestTitle}</bdi>
+            <p>
+              <RequestLink id={alert.requestId} title={alert.requestTitle} />
             </p>
-            <p className="wrap-anywhere text-muted">
-              <bdi>{requestRef(alert.requestId)}</bdi> · {t(`automations.trigger.${alert.trigger}`)}
-            </p>
+            <p className="text-muted">{t(`automations.trigger.${alert.trigger}`)}</p>
             <p className="text-xs text-muted">
               <time dateTime={alert.createdAt}>{formatDateTime(alert.createdAt)}</time> · <bdi>{alert.ruleName}</bdi>
             </p>

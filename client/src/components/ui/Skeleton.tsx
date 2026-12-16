@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { CARD } from './Card';
 
 const block = 'animate-pulse rounded-control bg-sunken';
@@ -13,6 +14,21 @@ export function CardSkeleton({ count, className, height }: { count: number; clas
           <div className={`h-3 w-3/4 ${block}`} />
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Stands in for a page whose file is still downloading. */
+export function PageSkeleton() {
+  const { t } = useTranslation();
+  return (
+    <div role="status" className="animate-late">
+      <span className="sr-only">{t('common.loading')}</span>
+      <div aria-hidden className="mb-6">
+        <div className={`h-8 w-64 max-w-full ${block}`} />
+        <div className={`mt-2 h-4 w-96 max-w-full ${block}`} />
+      </div>
+      <RowsSkeleton />
     </div>
   );
 }

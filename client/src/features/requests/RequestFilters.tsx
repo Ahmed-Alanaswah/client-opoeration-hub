@@ -3,7 +3,7 @@ import { PRIORITIES, SLA_STATUSES, STATUSES, type TeamMember } from '../../api/c
 import { Button } from '../../components/ui/Button';
 import { CARD } from '../../components/ui/Card';
 import { FilterSelect } from '../../components/ui/FilterSelect';
-import type { RequestFilterValues } from './queries';
+import { ALL_REQUESTS, type RequestFilterValues } from './queries';
 
 export function RequestFilters({
   filters,
@@ -48,11 +48,7 @@ export function RequestFilters({
         ]}
       />
       {Object.values(filters).some(Boolean) && (
-        <Button
-          variant="ghost"
-          icon="close"
-          onClick={() => onChange({ status: '', priority: '', sla: '', assignee: '' })}
-        >
+        <Button variant="ghost" icon="close" onClick={() => onChange(ALL_REQUESTS)}>
           {t('board.clearFilters')}
         </Button>
       )}

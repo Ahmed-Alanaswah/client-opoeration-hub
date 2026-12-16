@@ -38,7 +38,7 @@ export function Switch({ label, ...props }: { label: string } & Omit<Styled<'inp
         type="checkbox"
         role="switch"
         {...props}
-        className="relative h-5 w-9 shrink-0 cursor-[inherit] appearance-none rounded-full bg-control transition-colors duration-200 before:absolute before:start-0.5 before:top-0.5 before:size-4 before:rounded-full before:bg-white before:shadow-card before:transition-transform before:duration-200 checked:bg-brand-600 checked:before:translate-x-4 rtl:checked:before:-translate-x-4"
+        className="relative h-5 w-9 shrink-0 cursor-[inherit] appearance-none rounded-full bg-control transition-colors duration-200 before:absolute before:start-0.5 before:top-0.5 before:size-4 before:rounded-full before:bg-white before:shadow-card before:transition-transform before:duration-200 checked:bg-primary checked:before:translate-x-4 rtl:checked:before:-translate-x-4"
       />
       {label}
     </label>

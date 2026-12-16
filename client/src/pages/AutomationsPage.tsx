@@ -1,30 +1,33 @@
-import { useState } from 'react';
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AutomationRule } from '../api/contracts';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { CARD } from '../components/ui/Card';
-import { Dialog } from '../components/ui/Dialog';
 import { EmptyState } from '../components/ui/EmptyState';
+import { LoadBoundary } from '../components/ui/LoadBoundary';
 import { QueryError } from '../components/ui/QueryError';
 import { QueryState } from '../components/ui/QueryState';
 import { ExecutionHistory } from '../features/automations/ExecutionHistory';
 import { useAutomationRules } from '../features/automations/queries';
 import { RuleCard } from '../features/automations/RuleCard';
-import { RuleForm } from '../features/automations/RuleForm';
 import { useTeamMembers } from '../features/requests/queries';
+import { closeOverlay, openOverlay, useOverlay } from '../hooks/useCurrentRoute';
+import { lazyComponent } from '../lib/lazyComponent';
+
+const RuleDialog = lazyComponent(async () => (await import('../features/automations/RuleDialog')).RuleDialog);
 
 export function AutomationsPage() {
   const { t } = useTranslation();
   const rules = useAutomationRules();
   const teamMembers = useTeamMembers();
   const team = teamMembers.data ?? [];
-  const [editing, setEditing] = useState<AutomationRule | 'new' | null>(null);
+  const shown = useOverlay('rule');
+  const edited = rules.data?.find(({ id }) => String(id) === shown);
 
   return (
     <>
       <PageHeader title={t('automations.title')} subtitle={t('automations.subtitle')}>
-        <Button variant="primary" icon="plus" onClick={() => setEditing('new')}>
+        <Button variant="primary" icon="plus" onClick={() => openOverlay('rule', 'new')}>
           {t('automations.newRule')}
         </Button>
       </PageHeader>
@@ -36,7 +39,13 @@ export function AutomationsPage() {
             {data.length ? (
               <ol className="space-y-3">
                 {data.map((rule, index) => (
-                  <RuleCard key={rule.id} rule={rule} order={index + 1} team={team} onEdit={() => setEditing(rule)} />
+                  <RuleCard
+                    key={rule.id}
+                    rule={rule}
+                    order={index + 1}
+                    team={team}
+                    onEdit={() => openOverlay('rule', String(rule.id))}
+                  />
                 ))}
               </ol>
             ) : (
@@ -49,16 +58,12 @@ export function AutomationsPage() {
         )}
       </QueryState>
 
-      {editing && (
-        <Dialog
-          title={t(editing === 'new' ? 'automations.newRule' : 'automations.editRule')}
-          width="max-w-3xl"
-          onClose={() => setEditing(null)}
-        >
-          {(close) => (
-            <RuleForm rule={editing === 'new' ? null : editing} team={team} onSaved={close} onCancel={close} />
-          )}
-        </Dialog>
+      {(shown === 'new' || edited) && (
+        <LoadBoundary key={shown}>
+          <Suspense>
+            <RuleDialog rule={edited ?? null} team={team} onClose={() => closeOverlay('rule')} />
+          </Suspense>
+        </LoadBoundary>
       )}
     </>
   );

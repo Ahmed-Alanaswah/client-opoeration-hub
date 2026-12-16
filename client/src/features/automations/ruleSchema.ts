@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import {
   ACTION_TYPES,
   ASSIGNMENT_STATES,
@@ -14,7 +14,7 @@ export const MAX_RULE_NAME = 120;
 /** Values as the form's controls hold them. An empty string means "any" or "not chosen". */
 export const ruleFormSchema = z
   .object({
-    name: z.string().trim().min(1, 'required').max(MAX_RULE_NAME, 'tooLong'),
+    name: z.string().check(z.trim(), z.minLength(1, 'required'), z.maxLength(MAX_RULE_NAME, 'tooLong')),
     enabled: z.boolean(),
     trigger: z.enum(TRIGGERS),
     priority: z.enum(['', ...PRIORITIES]),
@@ -24,20 +24,22 @@ export const ruleFormSchema = z
     memberId: z.string(),
   })
   // Immediate feedback only; the server makes the same checks and is the authority.
-  .superRefine(({ trigger, priority, status, assignment, action, memberId }, ctx) => {
-    const reject = (field: string, message: string) => ctx.addIssue({ code: 'custom', path: [field], message });
-    if (action === 'assign_member' && !memberId) reject('memberId', 'required');
-    if ((action === 'smart_assign' || action === 'assign_member') && assignment === 'assigned') {
-      reject('assignment', 'neverApplies');
-    }
-    if (action === 'escalate_priority' && priority === 'high') reject('priority', 'neverApplies');
-    if (
-      (action !== 'create_alert' && status === 'completed') ||
-      (trigger === 'request_created' && status !== '' && status !== 'new')
-    ) {
-      reject('status', 'neverApplies');
-    }
-  });
+  .check(
+    z.superRefine(({ trigger, priority, status, assignment, action, memberId }, ctx) => {
+      const reject = (field: string, message: string) => ctx.addIssue({ code: 'custom', path: [field], message });
+      if (action === 'assign_member' && !memberId) reject('memberId', 'required');
+      if ((action === 'smart_assign' || action === 'assign_member') && assignment === 'assigned') {
+        reject('assignment', 'neverApplies');
+      }
+      if (action === 'escalate_priority' && priority === 'high') reject('priority', 'neverApplies');
+      if (
+        (action !== 'create_alert' && status === 'completed') ||
+        (trigger === 'request_created' && status !== '' && status !== 'new')
+      ) {
+        reject('status', 'neverApplies');
+      }
+    }),
+  );
 export type RuleFormValues = z.infer<typeof ruleFormSchema>;
 
 export const toFormValues = (rule: AutomationRule | null): RuleFormValues => ({

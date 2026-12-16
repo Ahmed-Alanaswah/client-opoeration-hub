@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { PRIORITIES, type Priority, type SlaPolicy } from '../../api/contracts';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Controls';
@@ -15,11 +15,13 @@ const MAX_MINUTES = 365 * 24 * 60;
 const WARNING_SHARE = 0.75;
 
 const allowedTime = z
-  .object({ hours: z.number().int().min(0), minutes: z.number().int().min(0).max(59) })
-  .refine(({ hours, minutes }) => {
-    const total = hours * 60 + minutes;
-    return total >= 1 && total <= MAX_MINUTES;
-  });
+  .object({ hours: z.int().check(z.minimum(0)), minutes: z.int().check(z.minimum(0), z.maximum(59)) })
+  .check(
+    z.refine(({ hours, minutes }) => {
+      const total = hours * 60 + minutes;
+      return total >= 1 && total <= MAX_MINUTES;
+    }),
+  );
 const policiesSchema = z.object({ high: allowedTime, medium: allowedTime, low: allowedTime });
 type PolicyValues = z.infer<typeof policiesSchema>;
 
