@@ -1,6 +1,27 @@
-import type { Db } from './db.js';
-import type { ActivityAction, ActivityEntry } from './types.js';
+import type { Db } from '../../db.js';
 
+export type ActivityAction =
+  | 'request_created'
+  | 'request_updated'
+  | 'status_changed'
+  | 'priority_changed'
+  | 'assignment_changed'
+  | 'sla_breached'
+  | 'alert_created'
+  | 'automation_failed'
+  | 'integration_delivered'
+  | 'integration_failed';
+
+export interface ActivityEntry {
+  id: number;
+  requestId: number;
+  requestTitle: string;
+  action: ActivityAction;
+  details: Record<string, unknown>;
+  createdAt: string;
+}
+
+/** Call inside the transaction that makes the change. */
 export function recordActivity(
   db: Db,
   requestId: number,

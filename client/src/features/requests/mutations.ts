@@ -41,3 +41,16 @@ export function useUpdateRequest(id: number) {
     onSettled: () => queryClient.invalidateQueries(),
   });
 }
+
+/** Assigns the member with the lightest workload. The activity log explains the choice. */
+export function useSmartAssign(id: number) {
+  const queryClient = useQueryClient();
+  const notify = useNotify();
+  const ref = requestRef(id);
+  return useMutation({
+    mutationFn: () => api.smartAssign(id),
+    onSuccess: ({ data }) => notify({ tone: 'success', message: 'smartAssigned', ref, name: data.assignee?.name }),
+    onError: (error) => notify({ tone: 'error', message: 'notAssigned', ref, error: errorCode(error) }),
+    onSettled: () => queryClient.invalidateQueries(),
+  });
+}

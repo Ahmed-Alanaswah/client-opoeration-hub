@@ -1,8 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { PRIORITIES, STATUSES, type ClientRequest, type TeamMember } from '../../api/contracts';
 import { ApiError, errorCode } from '../../api/errors';
+import { Button } from '../../components/ui/Button';
+import { Input, Select, Textarea } from '../../components/ui/Controls';
+import { DialogFooter } from '../../components/ui/Dialog';
+import { Message } from '../../components/ui/Message';
 import { AssigneeOptions } from './AssigneeOptions';
 import { FormField } from './FormField';
 import { useCreateRequest, useUpdateRequest } from './mutations';
@@ -65,69 +70,77 @@ export function RequestForm({
   const control = (name: keyof RequestFormValues) => ({
     ...form.register(name),
     id: name,
-    className: 'control',
     'aria-invalid': Boolean(errors[name]),
     'aria-describedby': errors[name] ? `${name}-error` : undefined,
   });
 
   return (
-    <form onSubmit={submit} noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField name="customerName" error={errors.customerName?.message} wide>
-          <input dir="auto" {...control('customerName')} autoFocus />
-        </FormField>
-        <FormField name="title" error={errors.title?.message} wide>
-          <input dir="auto" {...control('title')} />
-        </FormField>
-        <FormField name="description" error={errors.description?.message} wide>
-          <textarea dir="auto" rows={4} {...control('description')} />
-        </FormField>
-        <FormField name="contactEmail" error={errors.contactEmail?.message}>
-          <input dir="ltr" type="email" {...control('contactEmail')} />
-        </FormField>
-        <FormField name="contactPhone" error={errors.contactPhone?.message}>
-          <input dir="ltr" type="tel" {...control('contactPhone')} />
-        </FormField>
-        <p className="-mt-2 text-sm text-slate-600 sm:col-span-2">{t('form.contactHint')}</p>
-        <FormField name="priority" error={errors.priority?.message}>
-          <select {...control('priority')}>
-            {PRIORITIES.map((priority) => (
-              <option key={priority} value={priority}>
-                {t(`priority.${priority}`)}
-              </option>
-            ))}
-          </select>
-        </FormField>
-        <FormField name="assigneeId" error={errors.assigneeId?.message}>
-          <select {...control('assigneeId')}>
-            <AssigneeOptions team={team} current={request?.assignee} showRole />
-          </select>
-        </FormField>
-        {request && (
-          <FormField name="status" error={errors.status?.message}>
-            <select {...control('status')}>
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {t(`status.${status}`)}
+    <form onSubmit={submit} noValidate className="flex min-w-0 flex-col">
+      <div className="flex-1 space-y-6 p-5 sm:p-6">
+        <Group title={t('form.sections.request')}>
+          <FormField name="customerName" error={errors.customerName?.message} wide>
+            <Input dir="auto" {...control('customerName')} data-autofocus />
+          </FormField>
+          <FormField name="title" error={errors.title?.message} wide>
+            <Input dir="auto" {...control('title')} />
+          </FormField>
+          <FormField name="description" error={errors.description?.message} wide>
+            <Textarea dir="auto" rows={4} {...control('description')} />
+          </FormField>
+        </Group>
+        <Group title={t('form.sections.contact')} hint={t('form.contactHint')}>
+          <FormField name="contactEmail" error={errors.contactEmail?.message}>
+            <Input dir="ltr" type="email" {...control('contactEmail')} />
+          </FormField>
+          <FormField name="contactPhone" error={errors.contactPhone?.message}>
+            <Input dir="ltr" type="tel" {...control('contactPhone')} />
+          </FormField>
+        </Group>
+        <Group title={t('form.sections.handling')}>
+          <FormField name="priority" error={errors.priority?.message}>
+            <Select {...control('priority')}>
+              {PRIORITIES.map((priority) => (
+                <option key={priority} value={priority}>
+                  {t(`priority.${priority}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </FormField>
-        )}
+          <FormField name="assigneeId" error={errors.assigneeId?.message}>
+            <Select {...control('assigneeId')}>
+              <AssigneeOptions team={team} current={request?.assignee} showRole />
+            </Select>
+          </FormField>
+          {request && (
+            <FormField name="status" error={errors.status?.message}>
+              <Select {...control('status')}>
+                {STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {t(`status.${status}`)}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          )}
+        </Group>
+        {error && <Message tone="danger">{t(`errors.${errorCode(error)}`)}</Message>}
       </div>
-      {error && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
-          {t(`errors.${errorCode(error)}`)}
-        </p>
-      )}
-      <div className="mt-6 flex justify-end gap-3">
-        <button type="button" className="btn" onClick={onCancel}>
-          {t('common.cancel')}
-        </button>
-        <button type="submit" className="btn-primary" disabled={saving || (request !== null && !isDirty)}>
+      <DialogFooter>
+        <Button onClick={onCancel}>{t('common.cancel')}</Button>
+        <Button type="submit" variant="primary" loading={saving} disabled={request !== null && !isDirty}>
           {t(saving ? 'common.saving' : request ? 'form.save' : 'form.create')}
-        </button>
-      </div>
+        </Button>
+      </DialogFooter>
     </form>
+  );
+}
+
+function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-3 text-sm font-semibold text-brand-700">{title}</legend>
+      {hint && <p className="-mt-2 mb-3 text-sm text-muted">{hint}</p>}
+      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+    </fieldset>
   );
 }

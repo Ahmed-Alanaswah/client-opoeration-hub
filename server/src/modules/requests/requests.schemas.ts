@@ -1,12 +1,7 @@
 import { z } from 'zod';
-import { INTEGRATION_STATUSES, PRIORITIES, STATUSES } from './types.js';
-
-const text = (label: string, max: number) =>
-  z
-    .string({ error: `${label} is required` })
-    .trim()
-    .min(1, `${label} is required`)
-    .max(max, `${label} must be at most ${max} characters`);
+import { PRIORITIES, STATUSES } from '../../shared/domain.js';
+import { idFromQuery, oneOf, positiveId, requiredText } from '../../shared/validation.js';
+import { SLA_STATUSES } from '../sla/sla.repository.js';
 
 /** Contact fields treat a blank string as "not provided". */
 const blankToNull = (value: unknown) =>
@@ -27,47 +22,41 @@ const phone = z.preprocess(
     .nullable(),
 );
 
-const oneOf = <const T extends readonly [string, ...string[]]>(label: string, values: T) =>
-  z.enum(values, { error: `${label} must be one of: ${values.join(', ')}` });
-
-const id = z.number().int().positive();
-
 export const createRequestSchema = z.strictObject({
-  customerName: text('Customer name', 120),
-  title: text('Title', 160),
-  description: text('Description', 5000),
+  customerName: requiredText('Customer name', 120),
+  title: requiredText('Title', 160),
+  description: requiredText('Description', 5000),
   priority: oneOf('Priority', PRIORITIES).default('medium'),
   contactEmail: email.optional(),
   contactPhone: phone.optional(),
-  assigneeId: id.nullable().optional(),
+  assigneeId: positiveId.nullable().optional(),
 });
 
 export const updateRequestSchema = z
   .strictObject({
-    customerName: text('Customer name', 120).optional(),
-    title: text('Title', 160).optional(),
-    description: text('Description', 5000).optional(),
+    customerName: requiredText('Customer name', 120).optional(),
+    title: requiredText('Title', 160).optional(),
+    description: requiredText('Description', 5000).optional(),
     priority: oneOf('Priority', PRIORITIES).optional(),
     status: oneOf('Status', STATUSES).optional(),
     contactEmail: email.optional(),
     contactPhone: phone.optional(),
-    assigneeId: id.nullable().optional(),
+    assigneeId: positiveId.nullable().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, 'Provide at least one field to update');
 
 export type CreateRequestInput = z.infer<typeof createRequestSchema>;
 export type UpdateRequestInput = z.infer<typeof updateRequestSchema>;
 
-const limit = z.coerce.number().int().min(1).max(500).default(200);
-
-export const idParam = z.coerce.number().int().positive();
-
+/** `open` stands for every status except completed. */
 export const requestFilters = z.object({
-  status: oneOf('Status', STATUSES).optional(),
+  status: oneOf('Status', [...STATUSES, 'open']).optional(),
   priority: oneOf('Priority', PRIORITIES).optional(),
+  sla: oneOf('SLA status', SLA_STATUSES).optional(),
+  assignee: z
+    .union([z.literal('unassigned'), idFromQuery], {
+      error: 'Assignee must be "unassigned" or a team member id',
+    })
+    .optional(),
 });
-export const activityFilters = z.object({ requestId: idParam.optional(), limit });
-export const integrationFilters = z.object({
-  status: oneOf('Status', INTEGRATION_STATUSES).optional(),
-  limit,
-});
+export type RequestFilters = z.infer<typeof requestFilters>;

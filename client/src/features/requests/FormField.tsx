@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Field } from '../../components/ui/Field';
 import { MAX_LENGTH, type RequestFormValues, type ValidationMessage } from './requestSchema';
 
-/** A labelled control with its validation message. The control carries `id={name}`. */
+/** A request field with its translated label and validation message. */
 export function FormField({
   name,
   error,
@@ -15,20 +16,16 @@ export function FormField({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  const label = t(`fields.${name}`);
+  const message =
+    error &&
+    t(`validation.${error as ValidationMessage}`, {
+      field: label,
+      max: MAX_LENGTH[name as keyof typeof MAX_LENGTH],
+    });
   return (
-    <div className={wide ? 'sm:col-span-2' : ''}>
-      <label htmlFor={name} className="mb-1 block text-sm font-medium">
-        {t(`fields.${name}`)}
-      </label>
+    <Field id={name} label={label} error={message} wide={wide}>
       {children}
-      {error && (
-        <p id={`${name}-error`} className="mt-1 text-sm text-red-700">
-          {t(`validation.${error as ValidationMessage}`, {
-            field: t(`fields.${name}`),
-            max: MAX_LENGTH[name as keyof typeof MAX_LENGTH],
-          })}
-        </p>
-      )}
-    </div>
+    </Field>
   );
 }

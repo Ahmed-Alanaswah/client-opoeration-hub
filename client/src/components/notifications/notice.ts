@@ -7,6 +7,7 @@ export interface Notice {
   tone: 'success' | 'warning' | 'error';
   message: keyof typeof en.notice;
   ref?: string;
+  name?: string;
   error?: ErrorCode;
   /** Raw technical reason, shown untranslated. */
   detail?: string | null;

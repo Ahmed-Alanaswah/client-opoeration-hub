@@ -1,33 +1,48 @@
 import { useTranslation } from 'react-i18next';
+import { IconButton } from '../ui/Button';
+import { Icon, type IconName } from '../ui/Icon';
 import { Technical } from '../ui/Technical';
+import { MARK_TONE, type Tone } from '../ui/tones';
 import type { Notice } from './notice';
 
-const NOTICE_STYLES = {
-  success: 'border-teal-700 bg-teal-50 text-teal-950',
-  warning: 'border-amber-600 bg-amber-50 text-amber-950',
-  error: 'border-red-600 bg-red-50 text-red-950',
+const STYLES: Record<Notice['tone'], { tone: Tone; icon: IconName; edge: string }> = {
+  success: { tone: 'success', icon: 'check-circle', edge: 'border-s-success-solid' },
+  warning: { tone: 'warning', icon: 'warning', edge: 'border-s-warning-solid' },
+  error: { tone: 'danger', icon: 'x-circle', edge: 'border-s-danger-solid' },
 };
 
-export function NoticeBanner({ notice, onDismiss }: { notice: Notice; onDismiss: () => void }) {
+export function NoticeBanner({
+  notice,
+  open,
+  onDismiss,
+  onExited,
+}: {
+  notice: Notice;
+  open: boolean;
+  onDismiss: () => void;
+  onExited: () => void;
+}) {
   const { t } = useTranslation();
+  const { tone, icon, edge } = STYLES[notice.tone];
   return (
     <div
-      className={`flex items-start gap-4 rounded-md border px-4 py-3 text-sm shadow-lg ${NOTICE_STYLES[notice.tone]}`}
+      data-open={open}
+      onTransitionEnd={(event) => !open && event.target === event.currentTarget && onExited()}
+      className={`flex animate-enter items-start gap-3 rounded-control border border-s-4 border-line bg-surface py-2 ps-4 pe-2 text-sm shadow-overlay transition-[opacity,translate] duration-150 data-[open=false]:translate-y-2 data-[open=false]:opacity-0 ${edge}`}
     >
-      <div>
+      <Icon name={icon} className={`mt-2 size-5 ${MARK_TONE[tone]}`} />
+      <div className="min-w-0 flex-1 py-2 wrap-anywhere">
         <p>
-          {t(`notice.${notice.message}`, { ref: notice.ref })}
+          {t(`notice.${notice.message}`, { ref: notice.ref, name: notice.name })}
           {notice.error && ` ${t(`errors.${notice.error}`)}`}
         </p>
         {notice.detail && (
-          <p>
+          <p className="mt-0.5 text-muted">
             <Technical>{notice.detail}</Technical>
           </p>
         )}
       </div>
-      <button type="button" className="font-medium underline" onClick={onDismiss}>
-        {t('common.dismiss')}
-      </button>
+      <IconButton icon="close" label={t('common.dismiss')} onClick={onDismiss} />
     </div>
   );
 }

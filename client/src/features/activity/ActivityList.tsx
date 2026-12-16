@@ -1,38 +1,59 @@
 import { useTranslation } from 'react-i18next';
 import type { ActivityEntry } from '../../api/contracts';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { Icon } from '../../components/ui/Icon';
+import { SOFT_TONE } from '../../components/ui/tones';
 import { useFormatDateTime } from '../../hooks/useFormatDateTime';
 import { requestRef } from '../../lib/format';
 import { ActivityDetails } from './ActivityDetails';
+import { ACTIVITY_STYLES } from './activityStyles';
 
-export function ActivityList({ entries, showRequest = false }: { entries: ActivityEntry[]; showRequest?: boolean }) {
+/** A timeline, newest first. Entries of one request leave out which request they belong to. */
+export function ActivityList({
+  entries,
+  showRequest = false,
+  timeOnly = false,
+}: {
+  entries: ActivityEntry[];
+  showRequest?: boolean;
+  timeOnly?: boolean;
+}) {
   const { t } = useTranslation();
-  const formatDateTime = useFormatDateTime();
-  if (!entries.length) {
-    return <p className="py-8 text-center text-sm text-slate-600">{t('activity.empty')}</p>;
-  }
+  const formatTime = useFormatDateTime(timeOnly ? { timeStyle: 'short' } : undefined);
+  if (!entries.length) return <EmptyState icon="pulse" text={t('activity.empty')} />;
   return (
-    <ol className="divide-y divide-slate-200 text-sm">
-      {entries.map((entry) => (
-        <li
-          key={entry.id}
-          className={showRequest ? 'grid gap-x-6 px-4 py-3 md:grid-cols-[10rem_16rem_1fr_1fr]' : 'py-2.5'}
-        >
-          <time dateTime={entry.createdAt} className="text-slate-600 tabular-nums">
-            {formatDateTime(entry.createdAt)}
-          </time>
-          <p className={`font-medium ${entry.action === 'integration_failed' ? 'text-red-700' : ''}`}>
-            {t(`activity.actions.${entry.action}`)}
-          </p>
-          {showRequest && (
-            <p className="wrap-anywhere">
-              <bdi className="text-slate-600">{requestRef(entry.requestId)}</bdi> <bdi>{entry.requestTitle}</bdi>
-            </p>
-          )}
-          <div className="wrap-anywhere text-slate-700">
-            <ActivityDetails {...entry} />
-          </div>
-        </li>
-      ))}
+    <ol className="text-sm">
+      {entries.map((entry) => {
+        const { tone, icon } = ACTIVITY_STYLES[entry.action];
+        return (
+          <li key={entry.id} className="group/entry flex gap-3.5">
+            <div aria-hidden className="flex flex-col items-center">
+              <span className={`grid size-8 shrink-0 place-items-center rounded-full border ${SOFT_TONE[tone]}`}>
+                <Icon name={icon} />
+              </span>
+              <span className="w-px flex-1 bg-line group-last/entry:hidden" />
+            </div>
+            <div className="min-w-0 flex-1 pt-1 pb-5 group-last/entry:pb-0">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <p className={`font-semibold ${tone === 'danger' ? 'text-danger-ink' : ''}`}>
+                  {t(`activity.actions.${entry.action}`)}
+                </p>
+                <time dateTime={entry.createdAt} className="text-xs text-muted tabular-nums">
+                  {formatTime(entry.createdAt)}
+                </time>
+              </div>
+              {showRequest && (
+                <p className="wrap-anywhere text-muted">
+                  <bdi>{requestRef(entry.requestId)}</bdi> · <bdi>{entry.requestTitle}</bdi>
+                </p>
+              )}
+              <div className="mt-0.5 wrap-anywhere">
+                <ActivityDetails {...entry} />
+              </div>
+            </div>
+          </li>
+        );
+      })}
     </ol>
   );
 }

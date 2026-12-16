@@ -31,7 +31,6 @@ function storedLanguage(): Language {
 function applyToDocument(language: Language) {
   document.documentElement.lang = language;
   document.documentElement.dir = LANGUAGES[language].dir;
-  document.title = i18n.t('app.title');
 }
 
 void i18n.use(initReactI18next).init({

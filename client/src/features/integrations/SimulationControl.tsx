@@ -1,36 +1,36 @@
 import { useTranslation } from 'react-i18next';
-import { SIMULATION_MODES } from '../../api/contracts';
+import { SIMULATION_MODES, type SimulationMode } from '../../api/contracts';
+import { CARD } from '../../components/ui/Card';
+import { ChoiceCards } from '../../components/ui/ChoiceCards';
+import type { IconName } from '../../components/ui/Icon';
 import { QueryError } from '../../components/ui/QueryError';
 import { useSetSimulation } from './mutations';
 import { useSimulation } from './queries';
+
+const ICONS: Record<SimulationMode, IconName> = { success: 'check-circle', failure: 'x-circle', timeout: 'clock' };
 
 export function SimulationControl() {
   const { t } = useTranslation();
   const simulation = useSimulation();
   const change = useSetSimulation();
-  const mode = change.isPending ? change.variables : simulation.data?.mode;
 
   return (
-    <fieldset className="mb-6 rounded-lg border border-slate-300 bg-white px-4 pt-1 pb-4" disabled={change.isPending}>
-      <legend className="px-1 text-sm font-semibold">{t('simulation.title')}</legend>
-      <p className="mb-3 text-sm text-slate-600">
-        {t('simulation.hint')}
-      </p>
+    <div className={`mb-6 p-4 sm:p-5 ${CARD}`}>
       {!simulation.data && <QueryError query={simulation} />}
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        {SIMULATION_MODES.map((key) => (
-          <label key={key} className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="simulation"
-              className="accent-teal-800"
-              checked={mode === key}
-              onChange={() => change.mutate(key)}
-            />
-            {t(`simulation.${key}`)}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+      <ChoiceCards
+        name="simulation"
+        legend={
+          <>
+            <span className="font-semibold">{t('simulation.title')}</span>
+            <span className="mt-0.5 mb-1 block font-normal text-muted">{t('simulation.hint')}</span>
+          </>
+        }
+        columns="sm:grid-cols-3"
+        value={change.isPending ? change.variables : simulation.data?.mode}
+        disabled={change.isPending}
+        onChange={(mode) => change.mutate(mode)}
+        options={SIMULATION_MODES.map((value) => ({ value, label: t(`simulation.${value}`), icon: ICONS[value] }))}
+      />
+    </div>
   );
 }

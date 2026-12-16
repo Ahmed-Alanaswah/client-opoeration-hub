@@ -11,7 +11,7 @@ const required = (field: keyof typeof MAX_LENGTH) =>
   z.string().trim().min(1, message('required')).max(MAX_LENGTH[field], message('tooLong'));
 
 /**
- * Immediate feedback only; server/src/validation.ts is the authority. Messages are translation
+ * Immediate feedback only; the server is the authority. Messages are translation
  * keys, resolved on render.
  */
 export const requestSchema = z

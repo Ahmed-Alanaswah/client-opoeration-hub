@@ -1,9 +1,16 @@
 import type {
   ActivityEntry,
+  AutomationExecution,
+  AutomationRule,
+  AutomationRuleInput,
   ClientRequest,
+  DashboardMetrics,
+  DeliveryAttempt,
   IntegrationEvent,
+  Priority,
   RequestInput,
   SimulationMode,
+  SlaPolicy,
   TeamMember,
   UpdateResult,
 } from './contracts';
@@ -22,6 +29,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   } catch {
     throw new ApiError('NETWORK', 'The server could not be reached');
   }
+  if (response.status === 204) return undefined as T;
   const json = await response.json().catch(() => null);
   if (!response.ok || json === null) {
     throw new ApiError(
@@ -33,22 +41,37 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return json;
 }
 
+/** Builds a query string, leaving out empty values. */
+const search = (filters: Record<string, string>) =>
+  new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString();
+
 const getData = async <T>(path: string) => (await call<{ data: T }>('GET', path)).data;
 
 export const api = {
-  requests: (filters: { status: string; priority: string }) => {
-    const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
-    return getData<ClientRequest[]>(`/requests?${query}`);
-  },
+  requests: (filters: Record<string, string>) =>
+    call<{ data: ClientRequest[]; serverTime: string }>('GET', `/requests?${search(filters)}`),
   teamMembers: () => getData<TeamMember[]>('/team-members'),
   activity: (requestId?: number) =>
     getData<ActivityEntry[]>(`/activity${requestId ? `?requestId=${requestId}` : ''}`),
   integrations: (status: string) =>
-    getData<IntegrationEvent[]>(`/integrations${status ? `?status=${status}` : ''}`),
+    getData<IntegrationEvent[]>(`/integrations?${search({ status })}`),
+  deliveryAttempts: (id: number) => getData<DeliveryAttempt[]>(`/integrations/${id}/attempts`),
+  retryDelivery: (id: number) => call<{ data: IntegrationEvent }>('POST', `/integrations/${id}/retry`),
   simulation: () => getData<{ mode: SimulationMode }>('/simulation'),
   setSimulation: (mode: SimulationMode) => call('PUT', '/simulation', { mode }),
   createRequest: (input: Omit<RequestInput, 'status'>) =>
     call<{ data: ClientRequest }>('POST', '/requests', input),
   updateRequest: (id: number, patch: Partial<RequestInput>) =>
     call<UpdateResult>('PATCH', `/requests/${id}`, patch),
+  smartAssign: (id: number) => call<{ data: ClientRequest }>('POST', `/requests/${id}/smart-assign`),
+  dashboard: () => getData<DashboardMetrics>('/dashboard'),
+  slaPolicies: () => getData<SlaPolicy[]>('/sla/policies'),
+  updateSlaPolicies: (minutes: Record<Priority, number>) => call('PUT', '/sla/policies', minutes),
+  automationRules: () => getData<AutomationRule[]>('/automations/rules'),
+  automationExecutions: (filters: Record<string, string>) =>
+    getData<AutomationExecution[]>(`/automations/executions?${search(filters)}`),
+  createRule: (rule: AutomationRuleInput) => call('POST', '/automations/rules', rule),
+  replaceRule: (id: number, rule: AutomationRuleInput) => call('PUT', `/automations/rules/${id}`, rule),
+  setRuleEnabled: (id: number, enabled: boolean) => call('PATCH', `/automations/rules/${id}`, { enabled }),
+  deleteRule: (id: number) => call<void>('DELETE', `/automations/rules/${id}`),
 };

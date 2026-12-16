@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Select } from './Controls';
 
 export function FilterSelect({
   label,
@@ -13,16 +14,16 @@ export function FilterSelect({
 }) {
   const { t } = useTranslation();
   return (
-    <label className="flex items-center gap-2 text-sm text-slate-600">
-      {label}
-      <select className="control w-auto text-slate-900" value={value} onChange={(e) => onChange(e.target.value)}>
+    <label className="min-w-0 flex-1 basis-36 text-xs font-medium text-muted sm:max-w-56">
+      <span className="mb-1 block">{label}</span>
+      <Select dense value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{t('common.all')}</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

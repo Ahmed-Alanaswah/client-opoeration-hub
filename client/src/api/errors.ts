@@ -1,4 +1,15 @@
-const ERROR_CODES = ['NETWORK', 'VALIDATION_ERROR', 'BAD_REQUEST', 'NOT_FOUND', 'INTERNAL_ERROR'] as const;
+const ERROR_CODES = [
+  'NETWORK',
+  'VALIDATION_ERROR',
+  'BAD_REQUEST',
+  'NOT_FOUND',
+  'INTERNAL_ERROR',
+  'ALREADY_ASSIGNED',
+  'REQUEST_COMPLETED',
+  'NO_ELIGIBLE_MEMBERS',
+  'ALREADY_DELIVERED',
+  'DELIVERY_IN_PROGRESS',
+] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
 /** `message` is English text for developers; the interface translates `code` instead. */

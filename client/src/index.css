@@ -1,26 +1,107 @@
 @import 'tailwindcss';
 
+/*
+ * Design tokens. Tailwind generates its utilities from these, and the default palette is removed so
+ * that a colour outside the system has no utility. Each status tone has a `soft` background, a `line`
+ * border, an `ink` for text on either, and a `solid` for marks such as icons and chart segments.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #fff;
+
+  --color-brand-50: #eef7f6;
+  --color-brand-100: #d5ebe9;
+  --color-brand-200: #abd7d4;
+  --color-brand-300: #77bbb8;
+  --color-brand-600: #1a6668;
+  --color-brand-700: #165255;
+  --color-brand-800: #1f4347;
+  --color-brand-900: #122f33;
+
+  --color-canvas: #f2f6f5;
+  --color-surface: #fff;
+  --color-sunken: #e8eeed;
+  --color-line: #dbe4e3;
+  --color-control: #7e9294;
+  --color-ink: #14272a;
+  --color-muted: #4c6063;
+
+  --color-success-soft: #e6f4ec;
+  --color-success-line: #b5dcc5;
+  --color-success-ink: #14603a;
+  --color-success-solid: #0b876c;
+  --color-warning-soft: #fdf3dc;
+  --color-warning-line: #f0d59a;
+  --color-warning-ink: #7a4a05;
+  --color-warning-solid: #cc8208;
+  --color-danger-soft: #fdecea;
+  --color-danger-line: #f3c1bb;
+  --color-danger-ink: #9b1c1c;
+  --color-danger-solid: #bf2a35;
+  --color-info-soft: #e8f1fb;
+  --color-info-line: #bcd6f1;
+  --color-info-ink: #1d4f86;
+  --color-info-solid: #2f74bd;
+  --color-hold-soft: #f1ecf9;
+  --color-hold-line: #d7c9ec;
+  --color-hold-ink: #563788;
+  --color-hold-solid: #7d5bb5;
+
+  --font-sans:
+    'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Noto Sans', 'Noto Sans Arabic', Tahoma, sans-serif;
+
+  /* For controls inside cards and filter bars. */
+  --text-dense: 0.8125rem;
+  --text-dense--line-height: 1.25rem;
+
+  --radius-control: 0.5rem;
+  --radius-card: 0.875rem;
+
+  --shadow-card: 0 1px 2px rgb(20 39 42 / 0.06);
+  --shadow-raised: 0 4px 14px -4px rgb(20 39 42 / 0.16);
+  --shadow-overlay: 0 20px 48px -12px rgb(20 39 42 / 0.35);
+
+  --animate-enter: enter 200ms ease-out;
+  --animate-fade: fade 180ms ease-out;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      translate: 0 0.375rem;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
 @layer base {
+  /* Always present, so content does not shift sideways when a page grows past the screen. */
+  html {
+    overflow-y: scroll;
+  }
   body {
-    @apply bg-slate-100 text-slate-900 antialiased;
+    @apply bg-canvas text-ink antialiased;
   }
   button:not(:disabled),
   select:not(:disabled) {
     cursor: pointer;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-teal-700;
+    @apply outline-2 outline-offset-2 outline-brand-600;
   }
 }
 
-@layer components {
-  .control {
-    @apply w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm disabled:bg-slate-100 disabled:text-slate-500 aria-invalid:border-red-600;
-  }
-  .btn {
-    @apply rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-60;
-  }
-  .btn-primary {
-    @apply rounded-md bg-teal-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-900 disabled:opacity-60;
+/* Shortened rather than removed, so code that waits for a transition to end still runs. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

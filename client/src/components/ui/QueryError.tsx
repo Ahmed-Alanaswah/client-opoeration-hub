@@ -1,8 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { errorCode } from '../../api/errors';
+import { Button } from './Button';
+import { Message } from './Message';
 
 export interface QueryStatus {
   error: Error | null;
+  isFetching: boolean;
   refetch: () => unknown;
 }
 
@@ -10,14 +13,17 @@ export function QueryError({ query }: { query: QueryStatus }) {
   const { t } = useTranslation();
   if (!query.error) return null;
   return (
-    <div
-      role="alert"
-      className="mb-4 flex items-center justify-between gap-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950"
-    >
-      <p>{t(`errors.${errorCode(query.error)}`)}</p>
-      <button type="button" className="btn shrink-0" onClick={() => query.refetch()}>
-        {t('common.tryAgain')}
-      </button>
+    <div className="mb-4">
+      <Message
+        tone="danger"
+        action={
+          <Button size="sm" icon="refresh" loading={query.isFetching} onClick={() => query.refetch()}>
+            {t('common.tryAgain')}
+          </Button>
+        }
+      >
+        {t(`errors.${errorCode(query.error)}`)}
+      </Message>
     </div>
   );
 }
